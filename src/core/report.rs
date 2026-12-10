@@ -11,16 +11,59 @@ impl FileReport {
     }
 }
 
-pub fn render(reports: &[FileReport]) -> String {
+#[derive(Debug, PartialEq, Eq)]
+pub struct Palette {
+    path: &'static str,
+    muted: &'static str,
+    text: &'static str,
+    failure: &'static str,
+    success: &'static str,
+}
+
+impl Palette {
+    pub const PLAIN: Palette = Palette {
+        path: "",
+        muted: "",
+        text: "",
+        failure: "",
+        success: "",
+    };
+
+    pub const NORD: Palette = Palette {
+        path: "\x1b[1;38;2;136;192;208m",
+        muted: "\x1b[38;2;76;86;106m",
+        text: "\x1b[38;2;216;222;233m",
+        failure: "\x1b[38;2;191;97;106m",
+        success: "\x1b[38;2;163;190;140m",
+    };
+
+    fn paint(&self, colour: &str, text: &str) -> String {
+        if colour.is_empty() {
+            text.to_string()
+        } else {
+            format!("{colour}{text}\x1b[0m")
+        }
+    }
+}
+
+pub fn choose_palette(is_terminal: bool, no_color: Option<&str>) -> &'static Palette {
+    if is_terminal && no_color.is_none_or(str::is_empty) {
+        &Palette::NORD
+    } else {
+        &Palette::PLAIN
+    }
+}
+
+pub fn render(reports: &[FileReport], palette: &Palette) -> String {
     let failing: Vec<&FileReport> = reports.iter().filter(|it| it.failed()).collect();
     let blocks: String = failing
         .iter()
-        .map(|it| format!("{}\n", block(it)))
+        .map(|it| format!("{}\n", block(it, palette)))
         .collect();
-    format!("{blocks}{}\n", summary(reports.len(), &failing))
+    format!("{blocks}{}\n", summary(reports.len(), &failing, palette))
 }
 
-fn block(report: &FileReport) -> String {
+fn block(report: &FileReport, palette: &Palette) -> String {
     let width = report
         .violations
         .iter()
@@ -31,23 +74,36 @@ fn block(report: &FileReport) -> String {
     let lines: String = report
         .violations
         .iter()
-        .map(|it| format!("{:>width$}  {}\n", it.line, it.message))
+        .map(|it| {
+            format!(
+                "{}  {}\n",
+                palette.paint(palette.muted, &format!("{:>width$}", it.line)),
+                palette.paint(palette.text, &it.message)
+            )
+        })
         .collect();
-    format!("{}\n{lines}", report.path)
+    format!("{}\n{lines}", palette.paint(palette.path, &report.path))
 }
 
-fn summary(total: usize, failing: &[&FileReport]) -> String {
+fn summary(total: usize, failing: &[&FileReport], palette: &Palette) -> String {
     let violations: usize = failing.iter().map(|it| it.violations.len()).sum();
+    let checked = format!("{} checked", count(total, "file"));
     if total == 0 {
-        "0 files checked".to_string()
+        palette.paint(palette.muted, &checked)
     } else if failing.is_empty() {
-        format!("{} checked   all pure", count(total, "file"))
+        format!(
+            "{}   {}",
+            palette.paint(palette.muted, &checked),
+            palette.paint(palette.success, "all pure")
+        )
     } else {
         format!(
-            "{} of {} failed   {}",
-            failing.len(),
-            count(total, "file"),
-            count(violations, "violation")
+            "{}   {}",
+            palette.paint(
+                palette.failure,
+                &format!("{} of {} failed", failing.len(), count(total, "file"))
+            ),
+            palette.paint(palette.muted, &count(violations, "violation"))
         )
     }
 }

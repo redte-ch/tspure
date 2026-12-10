@@ -1,8 +1,9 @@
+use std::io::IsTerminal;
 use std::process::ExitCode;
 
 use ignore::WalkBuilder;
 use tspure::core::command::{Command, HELP, parse_command};
-use tspure::core::report::{FileReport, render};
+use tspure::core::report::{FileReport, choose_palette, render};
 use tspure::core::subset::find_violations;
 
 fn main() -> ExitCode {
@@ -48,7 +49,9 @@ fn check(files: &[String]) -> ExitCode {
         .for_each(|error| eprintln!("{error}"));
     let unreadable = reports.len() < files.len();
     if !(unreadable && reports.is_empty()) {
-        print!("{}", render(&reports));
+        let no_color = std::env::var("NO_COLOR").ok();
+        let palette = choose_palette(std::io::stdout().is_terminal(), no_color.as_deref());
+        print!("{}", render(&reports, palette));
     }
     if unreadable || reports.iter().any(FileReport::failed) {
         ExitCode::FAILURE
