@@ -1,0 +1,13 @@
+[package]
+name = "tspure"
+version = "0.1.0"
+edition = "2024"
+description = "TypeScript minus minus: a pure subset of TypeScript for typed data and functions"
+license = "MIT"
+repository = "https://github.com/redte-ch/tspure"
+
+[dependencies]
+
+[dev-dependencies]
+assert_cmd = "2.2"
+predicates = "3"
