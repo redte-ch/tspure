@@ -6,6 +6,7 @@ use oxc_span::SourceType;
 
 const CLASS: &str = "'class' is not allowed in .pure.ts files.";
 
+mod absurd;
 mod brand;
 mod scan;
 mod top_level;

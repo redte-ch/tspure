@@ -581,3 +581,46 @@ fn still_rejects_regexp_test_on_a_global_or_sticky_regex() {
             "   4  Standard-library operation 'RegExp.test' is not allowed.",
         ));
 }
+
+#[test]
+fn accepts_absurd_functions_that_only_throw_on_never() {
+    let root = project(&[(
+        "absurd.pure.ts",
+        "export const absurd = <A>(value: never): A => {\n  throw new Error(`Unexpected value: ${JSON.stringify(value)}`)\n}\n\nexport function unreachable(value: never): never {\n  throw new Error(\"unreachable\")\n}\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}
+
+#[test]
+fn still_rejects_a_throwing_function_on_an_inhabited_type() {
+    let root = project(&[(
+        "fail.pure.ts",
+        "export const fail = (m: string): never => {\n  throw new Error(m)\n}\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .code(1)
+        .stdout(contains("   1  Return type 'never' is not allowed."))
+        .stdout(contains(
+            "   2  Only 'const', 'return', 'if' and 'switch' are allowed inside a .pure.ts function body.",
+        ))
+        .stdout(contains("   2  'new' is not allowed in .pure.ts files."));
+}
+
+#[test]
+fn still_rejects_an_absurd_function_that_does_more_than_throw() {
+    let root = project(&[(
+        "absurd.pure.ts",
+        "export const absurd = (value: never): never => {\n  const reason = \"unreachable\"\n  throw new Error(reason)\n}\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .code(1)
+        .stdout(contains("   1  Return type 'never' is not allowed."));
+}

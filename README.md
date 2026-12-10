@@ -150,7 +150,7 @@ Inside a function body: `const`, `return`, `if` and `switch`. That is enough.
 | `Date`, `Math.random`, `crypto`, `performance` | Nondeterminism |
 | `eval`, `Function`, `Reflect`, `Proxy`, `globalThis`, `constructor`, `__proto__` | Escape hatches |
 | `async`, `await`, `yield`, generators, `Promise` return types | Effects |
-| Loops, `throw`, `try`, discarded expressions | Mutation, partiality, side effects |
+| Loops, `throw` (except in an absurd function), `try`, discarded expressions | Mutation, partiality, side effects |
 | `as` and `<T>` assertions, except `as const` and a cast to a brand the file owns | Lies to the type checker: narrow instead |
 | `declare`, except a private `declare const S: unique symbol` | Declares what does not exist |
 | `import` from anything but `.pure.ts` or an `--allow`ed package, default imports, `export default` | Breaks the island |
@@ -182,6 +182,22 @@ export const parseEmail = (raw: string): Email | null =>
 Only this file can mint an `Email`. A cast to `Email` anywhere else, to a
 brand keyed by a plain string such as `__brand`, or to any other type is still
 rejected.
+
+### Absurd functions
+
+A function whose only parameter is typed `never` can never be called with a
+value, so a `throw` there can never run. tspure accepts it when its body is a
+single `throw`, optionally of `new Error(…)`, and keeps the runtime guard for
+impure callers that might cast their way in:
+
+```ts
+export const absurd = <A>(value: never): A => {
+  throw new Error(`Unexpected value: ${JSON.stringify(value)}`)
+}
+```
+
+A `throw` anywhere else, or a `never` return type on a function that takes a
+real value, is still rejected.
 
 ## Pure islands in a real codebase
 

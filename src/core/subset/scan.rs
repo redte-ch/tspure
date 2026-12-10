@@ -18,6 +18,7 @@ use oxc_span::GetSpan;
 use oxc_syntax::operator::UnaryOperator;
 use oxc_syntax::scope::ScopeFlags;
 
+use super::absurd::{absurd_throw, thrown_error};
 use super::brand::{brands, is_brand};
 use super::{CLASS, LineIndex, Violation, mutable_binding_message};
 
@@ -33,6 +34,7 @@ pub(super) fn violations(
         scoping,
         brands: brands(program),
         function_start: None,
+        permitted_new: None,
         found: Vec::new(),
     };
     scan.visit_program(program);
@@ -113,6 +115,7 @@ struct Scan<'l> {
     source: &'l str,
     lines: &'l LineIndex,
     function_start: Option<u32>,
+    permitted_new: Option<oxc_span::Span>,
     found: Vec<Violation>,
 }
 
@@ -180,10 +183,23 @@ impl Scan<'_> {
     }
 
     fn check_function(&mut self, start: u32, it: &Function) {
-        self.check_signature(start, it.r#async, it.generator, it.return_type.as_deref());
-        if let Some(body) = &it.body {
-            self.check_body(body);
+        let absurd = absurd_throw(&it.params, it.body.as_deref());
+        self.check_signature(
+            start,
+            it.r#async,
+            it.generator,
+            it.return_type.as_deref(),
+            absurd.is_some(),
+        );
+        match (absurd, &it.body) {
+            (Some(thrown), _) => self.permit_thrown_error(thrown),
+            (None, Some(body)) => self.check_body(body),
+            (None, None) => {}
         }
+    }
+
+    fn permit_thrown_error(&mut self, thrown: &Expression) {
+        self.permitted_new = thrown_error(thrown).map(|it| it.span);
     }
 
     fn check_signature(
@@ -192,6 +208,7 @@ impl Scan<'_> {
         is_async: bool,
         generator: bool,
         return_type: Option<&TSTypeAnnotation>,
+        absurd: bool,
     ) {
         if is_async {
             self.report(
@@ -214,7 +231,7 @@ impl Scan<'_> {
             .span()
             .source_text(self.source)
             .trim();
-        if ["void", "any", "never", "unknown"].contains(&text) {
+        if ["void", "any", "never", "unknown"].contains(&text) && !(absurd && text == "never") {
             self.report(
                 start,
                 format!(
@@ -432,10 +449,12 @@ impl<'a> Visit<'a> for Scan<'_> {
     }
 
     fn visit_new_expression(&mut self, it: &NewExpression<'a>) {
-        self.report(
-            it.span.start,
-            "'new' is not allowed in .pure.ts files. Construct plain data instead.".to_string(),
-        );
+        if self.permitted_new != Some(it.span) {
+            self.report(
+                it.span.start,
+                "'new' is not allowed in .pure.ts files. Construct plain data instead.".to_string(),
+            );
+        }
         walk::walk_new_expression(self, it);
     }
 
@@ -498,9 +517,22 @@ impl<'a> Visit<'a> for Scan<'_> {
     }
 
     fn visit_arrow_function_expression(&mut self, it: &ArrowFunctionExpression<'a>) {
-        self.check_signature(it.span.start, it.r#async, false, it.return_type.as_deref());
-        if let ArrowFunctionBody::FunctionBody(body) = &it.body {
-            self.check_body(body);
+        let body = match &it.body {
+            ArrowFunctionBody::FunctionBody(body) => Some(body.as_ref()),
+            _ => None,
+        };
+        let absurd = absurd_throw(&it.params, body);
+        self.check_signature(
+            it.span.start,
+            it.r#async,
+            false,
+            it.return_type.as_deref(),
+            absurd.is_some(),
+        );
+        match (absurd, body) {
+            (Some(thrown), _) => self.permit_thrown_error(thrown),
+            (None, Some(body)) => self.check_body(body),
+            (None, None) => {}
         }
         walk::walk_arrow_function_expression(self, it);
     }

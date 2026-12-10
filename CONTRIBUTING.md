@@ -84,6 +84,9 @@ a golden:
 - `RegExp.test` is accepted on a regex literal without `g` or `y`, in place
   or through a `const` of the same file; `Math.cos` and `Math.cosh` are on
   the allowlist.
+- An absurd function, whose sole parameter is typed `never` and whose body is
+  a single `throw` (optionally of `new Error(…)`), may throw and return
+  `never`.
 - `--allow <package>` and `tsconfig.json` path aliases do not exist upstream.
 
 ## Working test first

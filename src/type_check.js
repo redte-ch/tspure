@@ -172,7 +172,23 @@ function purityErrorsOf(sourceFile) {
       }
     }
   }
+  function absurdThrow(fn) {
+    const [param] = fn.parameters;
+    const takesNever = fn.parameters.length === 1 && !param.dotDotDotToken && !param.initializer &&
+      ts.isIdentifier(param.name) && param.type?.kind === ts.SyntaxKind.NeverKeyword;
+    const body = fn.body;
+    if (!takesNever || !body || !ts.isBlock(body) || body.statements.length !== 1) return undefined;
+    const [statement] = body.statements;
+    return ts.isThrowStatement(statement) ? statement.expression : undefined;
+  }
+  const permittedErrors = new Set();
   function walk(node) {
+    if (isRuntimeFunction(node)) {
+      const thrown = absurdThrow(node);
+      if (thrown && ts.isNewExpression(thrown) && ts.isIdentifier(thrown.expression) && thrown.expression.text === "Error") {
+        permittedErrors.add(thrown.expression);
+      }
+    }
     const isMemberReceiver = node.parent &&
       (ts.isPropertyAccessExpression(node.parent) || ts.isElementAccessExpression(node.parent)) &&
       node.parent.expression === node;
@@ -180,7 +196,7 @@ function purityErrorsOf(sourceFile) {
       node.parent.initializer === node && ts.isObjectBindingPattern(node.parent.name);
     if (!isMemberReceiver && !isBindingSource &&
         (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))) {
-      checkCallableType(node, checker.getTypeAtLocation(node));
+      if (!permittedErrors.has(node)) checkCallableType(node, checker.getTypeAtLocation(node));
     }
     if (ts.isCallExpression(node) || ts.isTaggedTemplateExpression(node)) {
       const callee = ts.isCallExpression(node) ? node.expression : node.tag;
@@ -195,7 +211,8 @@ function purityErrorsOf(sourceFile) {
       if (signature) {
         const type = checker.getReturnTypeOfSignature(signature);
         const name = checker.typeToString(type);
-        if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Void | ts.TypeFlags.Never)) {
+        const absurdNever = Boolean(type.flags & ts.TypeFlags.Never) && absurdThrow(node) !== undefined;
+        if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Void | ts.TypeFlags.Never) && !absurdNever) {
           report(node, `Function infers return type '${name}'. Functions must return a concrete data type.`);
         }
         if (checker.getPromisedTypeOfPromise(type)) {
