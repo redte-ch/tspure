@@ -1,12 +1,14 @@
 use oxc_ast::ast::{
     AccessorProperty, ArrowFunctionBody, ArrowFunctionExpression, AssignmentExpression,
-    AwaitExpression, Class, ClassType, Declaration, ExportDeclaration, ExportDefaultDeclaration,
-    ExportDefaultDeclarationKind, ExportSpecifier, Function, FunctionBody, FunctionType,
-    IdentifierReference, ImportDefaultSpecifier, ImportNamespaceSpecifier, LabelIdentifier,
-    MethodDefinition, NewExpression, ObjectMethodProperty, PropertyDefinition, PropertyKey,
-    Statement, Super, TSAsExpression, TSEnumDeclaration, TSEnumMember, TSEnumMemberName,
-    TSInterfaceDeclaration, TSNamedTupleMember, TSNamespaceDeclaration, TSTypeAnnotation,
-    TSTypeAssertion, ThisExpression, UnaryExpression, UpdateExpression, YieldExpression,
+    AwaitExpression, BindingPattern, BindingProperty, Class, ClassType, ComputedMemberExpression,
+    Declaration, ExportDeclaration, ExportDefaultDeclaration, ExportDefaultDeclarationKind,
+    ExportSpecifier, Expression, Function, FunctionBody, FunctionType, IdentifierReference,
+    ImportDefaultSpecifier, ImportNamespaceSpecifier, LabelIdentifier, MethodDefinition,
+    NewExpression, ObjectMethodProperty, ObjectPattern, PropertyDefinition, PropertyKey, Statement,
+    StaticMemberExpression, Super, TSAsExpression, TSEnumDeclaration, TSEnumMember,
+    TSEnumMemberName, TSInterfaceDeclaration, TSNamedTupleMember, TSNamespaceDeclaration,
+    TSTypeAnnotation, TSTypeAssertion, TemplateLiteral, ThisExpression, UnaryExpression,
+    UpdateExpression, YieldExpression,
 };
 use oxc_ast_visit::{Visit, walk};
 use oxc_span::GetSpan;
@@ -29,6 +31,32 @@ pub(super) fn violations(
     scan.visit_program(program);
     scan.found
 }
+
+const MUTATING_METHODS: [&str; 13] = [
+    "push",
+    "pop",
+    "shift",
+    "unshift",
+    "splice",
+    "sort",
+    "reverse",
+    "fill",
+    "copyWithin",
+    "set",
+    "add",
+    "delete",
+    "clear",
+];
+
+const MUTATING_OBJECT_STATICS: [&str; 7] = [
+    "assign",
+    "defineProperty",
+    "defineProperties",
+    "setPrototypeOf",
+    "freeze",
+    "seal",
+    "preventExtensions",
+];
 
 const TYPE_ASSERTION: &str =
     "Type assertions ('as' / angle-bracket) are not allowed. Use type narrowing instead.";
@@ -92,6 +120,38 @@ impl Scan<'_> {
                 format!(
                     "'{name}' is not allowed. .pure.ts files must be free of IO, ambient state and side effects."
                 ),
+            );
+        }
+    }
+
+    fn check_member(&mut self, offset: u32, name: &str, receiver: Option<&Expression>) {
+        if ["constructor", "__proto__", "prototype"].contains(&name) {
+            self.report(
+                offset,
+                format!("Property '{name}' is not allowed. Dynamic code and prototype access are outside the pure subset."),
+            );
+        }
+        if MUTATING_METHODS.contains(&name) {
+            self.report(
+                offset,
+                format!("'.{name}()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted())."),
+            );
+        }
+        let Some(Expression::Identifier(owner)) = receiver.map(unwrap) else {
+            return;
+        };
+        let owner = owner.name.as_str();
+        if owner == "Math" && name == "random" {
+            self.report(
+                offset,
+                "'Math.random' is not allowed. .pure.ts functions must be deterministic."
+                    .to_string(),
+            );
+        }
+        if owner == "Object" && MUTATING_OBJECT_STATICS.contains(&name) {
+            self.report(
+                offset,
+                format!("'Object.{name}' mutates its argument and is not allowed. Use object spread to build a new value."),
             );
         }
     }
@@ -200,6 +260,37 @@ impl Scan<'_> {
 }
 
 impl<'a> Visit<'a> for Scan<'_> {
+    fn visit_static_member_expression(&mut self, it: &StaticMemberExpression<'a>) {
+        self.check_member(it.span.start, it.property.name.as_str(), Some(&it.object));
+        walk::walk_static_member_expression(self, it);
+    }
+
+    fn visit_computed_member_expression(&mut self, it: &ComputedMemberExpression<'a>) {
+        if let Some(name) = literal_text(unwrap(&it.expression)) {
+            self.check_member(it.span.start, &name, Some(&it.object));
+        }
+        walk::walk_computed_member_expression(self, it);
+    }
+
+    fn visit_object_pattern(&mut self, it: &ObjectPattern<'a>) {
+        it.properties
+            .iter()
+            .for_each(|property| self.visit_binding_property(property));
+        if let Some(rest) = &it.rest {
+            if let BindingPattern::BindingIdentifier(id) = &rest.argument {
+                self.check_member(rest.span.start, id.name.as_str(), None);
+            }
+            self.visit_binding_rest_element(rest);
+        }
+    }
+
+    fn visit_binding_property(&mut self, it: &BindingProperty<'a>) {
+        if let Some(name) = key_text(&it.key) {
+            self.check_member(it.span.start, &name, None);
+        }
+        walk::walk_binding_property(self, it);
+    }
+
     fn visit_identifier_reference(&mut self, it: &IdentifierReference<'a>) {
         self.check_name(it.name.as_str(), it.span.start);
     }
@@ -384,5 +475,41 @@ impl<'a> Visit<'a> for Scan<'_> {
             self.check_body(body);
         }
         walk::walk_arrow_function_expression(self, it);
+    }
+}
+
+fn unwrap<'e, 'a>(expression: &'e Expression<'a>) -> &'e Expression<'a> {
+    match expression {
+        Expression::ParenthesizedExpression(it) => unwrap(&it.expression),
+        Expression::TSNonNullExpression(it) => unwrap(&it.expression),
+        _ => expression,
+    }
+}
+
+fn literal_text(expression: &Expression) -> Option<String> {
+    match expression {
+        Expression::StringLiteral(it) => Some(it.value.display().to_string()),
+        Expression::TemplateLiteral(it) => template_text(it),
+        _ => None,
+    }
+}
+
+fn key_text(key: &PropertyKey) -> Option<String> {
+    match key {
+        PropertyKey::StaticIdentifier(it) => Some(it.name.to_string()),
+        PropertyKey::StaticStringLiteral(it) | PropertyKey::StringLiteral(it) => {
+            Some(it.value.display().to_string())
+        }
+        PropertyKey::TemplateLiteral(it) => template_text(it),
+        _ => None,
+    }
+}
+
+fn template_text(template: &TemplateLiteral) -> Option<String> {
+    match template.quasis.as_slice() {
+        [only] if template.expressions.is_empty() => {
+            only.value.cooked.map(|it| it.display().to_string())
+        }
+        _ => None,
     }
 }

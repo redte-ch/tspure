@@ -1,0 +1,15 @@
+export const f = (x: any): number => [
+  x.push,
+  x.pop,
+  x.shift,
+  x.unshift,
+  x.splice,
+  x.sort,
+  x.reverse,
+  x.fill,
+  x.copyWithin,
+  x.set,
+  x.add,
+  x.delete,
+  x.clear,
+].length

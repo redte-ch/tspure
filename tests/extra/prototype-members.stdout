@@ -1,0 +1,5 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: Property 'constructor' is not allowed. Dynamic code and prototype access are outside the pure subset.
+  Line 1: Property '__proto__' is not allowed. Dynamic code and prototype access are outside the pure subset.
+  Line 1: Property 'prototype' is not allowed. Dynamic code and prototype access are outside the pure subset.

@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: Assignment is not allowed. .pure.ts values are immutable — build a new value instead.
+  Line 1: '.set()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).

@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: '.push()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 1: 'Math.random' is not allowed. .pure.ts functions must be deterministic.

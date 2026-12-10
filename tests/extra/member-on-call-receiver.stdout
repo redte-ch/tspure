@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: 'Math.random' is not allowed. .pure.ts functions must be deterministic.
+  Line 1: 'Object.freeze' mutates its argument and is not allowed. Use object spread to build a new value.

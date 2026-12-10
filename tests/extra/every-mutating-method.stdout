@@ -1,0 +1,15 @@
+✗ Invalid .pure.ts file:
+
+  Line 2: '.push()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 3: '.pop()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 4: '.shift()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 5: '.unshift()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 6: '.splice()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 7: '.sort()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 8: '.reverse()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 9: '.fill()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 10: '.copyWithin()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 11: '.set()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 12: '.add()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 13: '.delete()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 14: '.clear()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).

@@ -1,0 +1,5 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: '.push()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 1: '.sort()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).
+  Line 1: '.fill()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).

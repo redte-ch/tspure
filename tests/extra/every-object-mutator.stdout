@@ -1,0 +1,9 @@
+✗ Invalid .pure.ts file:
+
+  Line 2: 'Object.assign' mutates its argument and is not allowed. Use object spread to build a new value.
+  Line 3: 'Object.defineProperty' mutates its argument and is not allowed. Use object spread to build a new value.
+  Line 4: 'Object.defineProperties' mutates its argument and is not allowed. Use object spread to build a new value.
+  Line 5: 'Object.setPrototypeOf' mutates its argument and is not allowed. Use object spread to build a new value.
+  Line 6: 'Object.freeze' mutates its argument and is not allowed. Use object spread to build a new value.
+  Line 7: 'Object.seal' mutates its argument and is not allowed. Use object spread to build a new value.
+  Line 8: 'Object.preventExtensions' mutates its argument and is not allowed. Use object spread to build a new value.
