@@ -478,3 +478,23 @@ fn rejects_casting_to_a_string_keyed_brand() {
             "   3  Type assertions ('as' / angle-bracket) are not allowed.",
         ));
 }
+
+#[test]
+fn resolves_extensionless_pure_imports() {
+    let root = project(&[
+        (
+            "tsconfig.json",
+            "{\"compilerOptions\": {\"paths\": {\"~/*\": [\"./src/*\"]}}}\n",
+        ),
+        ("src/one.pure.ts", "export const one: number = 1\n"),
+        (
+            "src/two.pure.ts",
+            "import { one } from \"./one.pure\"\nimport { one as uno } from \"~/one.pure\"\n\nexport const two: number = one + uno\n",
+        ),
+    ]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("2 files checked   all pure\n");
+}

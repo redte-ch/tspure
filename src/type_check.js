@@ -44,6 +44,7 @@ const options = {
   strict: true,
   noEmit: true,
   target: ts.ScriptTarget.ES2023,
+  module: ts.ModuleKind.NodeNext,
   moduleResolution: ts.ModuleResolutionKind.NodeNext,
   allowImportingTsExtensions: true,
   noUncheckedIndexedAccess: true,
