@@ -9,13 +9,10 @@ pub const HELP: &str = "tspure: TypeScript subset for pure typed data
 
 Usage:
   tspure check <file.pure.ts> [-- <tsc flags>]   Type-check a .pure.ts file
-  tspure edit [dir] [--port N] [--no-open]        Launch web editor
 
 Examples:
   tspure check data.pure.ts
-  tspure check data.pure.ts -- --noUnusedLocals
-  tspure edit
-  tspure edit ./data --port 8080";
+  tspure check data.pure.ts -- --noUnusedLocals";
 
 pub fn parse_command(args: &[String]) -> Command {
     match args.first().map(String::as_str) {
