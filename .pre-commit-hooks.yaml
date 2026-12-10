@@ -1,0 +1,7 @@
+- id: tspure
+  name: tspure
+  description: Check that .pure.ts files stay inside the pure subset of TypeScript
+  entry: tspure
+  language: rust
+  files: \.pure\.ts$
+  pass_filenames: false

@@ -70,6 +70,37 @@ tspure -- --noUnusedLocals    # extra tsc flags, after a double dash
 - Colours with the [Nord](https://www.nordtheme.com) palette on a terminal.
   Set `NO_COLOR` to turn colour off. Piped output is always plain.
 
+## In your workflow
+
+tspure checks the whole project in well under a second, so every recipe runs
+it on everything rather than on the changed files.
+
+**GitHub Actions**, after your usual Node.js setup:
+
+```yaml
+- uses: actions/setup-node@v7
+- run: npm ci
+- uses: redte-ch/tspure@main
+```
+
+**[pre-commit](https://pre-commit.com)**, in `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/redte-ch/tspure
+    rev: main
+    hooks:
+      - id: tspure
+```
+
+**[lint-staged](https://github.com/lint-staged/lint-staged)**, in
+`lint-staged.config.mjs`. The function form keeps lint-staged from appending
+file names:
+
+```js
+export default { "*.pure.ts": () => "tspure" }
+```
+
 ## The rules
 
 ### Allowed
