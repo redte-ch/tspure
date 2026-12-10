@@ -1,0 +1,3 @@
+✗ Invalid .pure.ts file:
+
+  Line 2: Only 'const', 'return', 'if' and 'switch' are allowed inside a .pure.ts function body.

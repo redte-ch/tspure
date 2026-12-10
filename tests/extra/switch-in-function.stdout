@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 3: 'let' is not allowed. Use 'const' for all declarations.
+  Line 4: Only 'const', 'return', 'if' and 'switch' are allowed inside a .pure.ts function body.

@@ -48,6 +48,14 @@ mod fixtures {
         accepts_named_exports => "valid-with-exports",
         rejects_let_and_var => "invalid-has-let",
         rejects_let_among_values => "invalid-code-in-values",
+        rejects_let_in_function => "invalid-let-in-function",
+        rejects_loop_in_function => "invalid-loop-in-function",
+        rejects_throw_in_function => "invalid-throw-in-function",
+        rejects_void_return => "invalid-void-return",
+        rejects_any_return => "invalid-any-return",
+        rejects_async_arrow => "invalid-async-arrow",
+        accepts_arrow_functions => "valid-arrow-functions",
+        accepts_function_declarations => "valid-function-decl",
     }
 }
 
@@ -65,7 +73,32 @@ mod extra {
         rejects_default_and_impure_import_together => "import-default-and-named-impure",
         reports_using_as_var => "using-declaration",
         rejects_top_level_control_flow => "control-flow-statements",
+        sorts_violations_by_line => "sorted-by-line",
+        reports_each_message_once_per_line => "deduplicated-per-line",
+        rejects_directive_in_function => "directive-in-function",
+        rejects_nested_function_declaration => "nested-function-declaration",
+        rejects_async_function_declaration => "async-function-declaration",
+        reports_function_at_export_keyword => "export-on-own-line",
+        reports_method_at_its_name => "method-name-on-own-line",
+        reports_getter_at_its_keyword => "getter-keyword-on-own-line",
+        checks_switch_cases_in_function => "switch-in-function",
+        checks_both_branches_in_function => "if-else-in-function",
+        reports_using_in_function_as_var => "using-in-function",
         rejects_top_level_expression_statements => "expression-statements",
         accepts_empty_block_and_statement => "empty-block-and-statement",
+    }
+}
+
+mod regressions {
+    use super::assert_matches_upstream;
+
+    golden! { "regressions":
+        rejects_let_in_object_method => "invalid-object-method-let",
+        rejects_loop_in_object_method => "invalid-object-method-loop",
+        rejects_throw_in_object_method => "invalid-object-method-throw",
+        rejects_throw_in_getter => "invalid-getter-throw",
+        rejects_loop_in_setter => "invalid-setter-loop",
+        rejects_async_method => "invalid-async-method",
+        rejects_generator_method => "invalid-generator-method",
     }
 }
