@@ -1,6 +1,7 @@
 use std::fs;
 
 use assert_cmd::Command;
+use predicates::prelude::PredicateBooleanExt;
 use predicates::str::contains;
 use tempfile::TempDir;
 
@@ -17,7 +18,12 @@ Examples:
 ";
 
 fn tspure() -> Command {
-    Command::cargo_bin("tspure").unwrap()
+    let mut command = Command::cargo_bin("tspure").unwrap();
+    command.env(
+        "NODE_PATH",
+        concat!(env!("CARGO_MANIFEST_DIR"), "/node_modules"),
+    );
+    command
 }
 
 #[test]
@@ -153,4 +159,62 @@ fn skips_dependency_build_hidden_and_gitignored_paths() {
         .assert()
         .success()
         .stdout("1 file checked   all pure\n");
+}
+
+#[test]
+fn explains_how_to_install_a_missing_typescript_package() {
+    let root = project(&[("a.pure.ts", "export const a: number = 1\n")]);
+    tspure()
+        .current_dir(root.path())
+        .env_remove("NODE_PATH")
+        .assert()
+        .code(1)
+        .stdout("")
+        .stderr(contains(
+            "tspure: cannot find the typescript package. Install it in your project: npm install --save-dev typescript",
+        ));
+}
+
+#[test]
+fn explains_that_node_is_needed_when_it_is_missing() {
+    let root = project(&[("a.pure.ts", "export const a: number = 1\n")]);
+    tspure()
+        .current_dir(root.path())
+        .env("PATH", "")
+        .assert()
+        .code(1)
+        .stdout("")
+        .stderr(contains("tspure: cannot run node"));
+}
+
+#[test]
+fn skips_the_type_pass_when_the_subset_fails() {
+    let root = project(&[("a.pure.ts", "let a: number = 'x'\n")]);
+    tspure()
+        .current_dir(root.path())
+        .env("PATH", "")
+        .assert()
+        .code(1)
+        .stdout(contains("'let' is not allowed"))
+        .stdout(contains("TS2322").not());
+}
+
+#[test]
+fn passes_tsc_flags_after_the_double_dash() {
+    let root = project(&[(
+        "unused.pure.ts",
+        "export const f = (n: number): number => {\n  const unused = 1\n  return n\n}\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .args(["unused.pure.ts", "--", "--noUnusedLocals"])
+        .assert()
+        .code(1)
+        .stdout(
+            "unused.pure.ts
+   2  'unused' is declared but its value is never read. [TS6133]
+
+1 of 1 file failed   1 violation
+",
+        );
 }

@@ -12,12 +12,17 @@ pub(super) fn violations(program: &Program, lines: &LineIndex) -> Vec<Violation>
     let directives = program.directives.iter().map(|directive| Violation {
         line: lines.line_of(directive.span.start),
         message: EXPRESSION_STATEMENT.to_string(),
+        code: None,
     });
     let statements = program.body.iter().flat_map(|statement| {
         let line = lines.line_of(statement.span().start);
         statement_messages(statement)
             .into_iter()
-            .map(move |message| Violation { line, message })
+            .map(move |message| Violation {
+                line,
+                message,
+                code: None,
+            })
     });
     directives.chain(statements).collect()
 }

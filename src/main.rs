@@ -1,10 +1,15 @@
 use std::io::IsTerminal;
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use ignore::WalkBuilder;
-use tspure::core::command::{Command, HELP, parse_command};
-use tspure::core::report::{FileReport, choose_palette, progress, render};
+use serde_json::{Map, Value};
+use tspure::core::command::{Command, HELP, TscFlag, parse_command};
+use tspure::core::report::{FileReport, Palette, choose_palette, progress, render};
 use tspure::core::subset::find_violations;
+use type_check::type_check;
+
+mod type_check;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -13,8 +18,8 @@ fn main() -> ExitCode {
             println!("{HELP}");
             ExitCode::SUCCESS
         }
-        Command::CheckFile { file } => check(&[file]),
-        Command::CheckProject => check(&pure_files()),
+        Command::CheckFile { file, tsc_flags } => check(&[file], &tsc_flags),
+        Command::CheckProject { tsc_flags } => check(&pure_files(), &tsc_flags),
     }
 }
 
@@ -37,24 +42,70 @@ fn pure_files() -> Vec<String> {
     files
 }
 
-fn check(files: &[String]) -> ExitCode {
-    let no_color = std::env::var("NO_COLOR").ok();
-    let show_progress = std::io::stderr().is_terminal();
-    let bar_palette = choose_palette(show_progress, no_color.as_deref());
-    let (reports, unreadable): (Vec<_>, Vec<_>) = files
+struct Progress {
+    shown: bool,
+    palette: &'static Palette,
+    done: usize,
+    total: usize,
+}
+
+impl Progress {
+    fn start(total: usize) -> Self {
+        let shown = std::io::stderr().is_terminal();
+        let no_color = std::env::var("NO_COLOR").ok();
+        Self {
+            shown,
+            palette: choose_palette(shown, no_color.as_deref()),
+            done: 0,
+            total,
+        }
+    }
+
+    fn advance(&mut self) {
+        self.done += 1;
+        if self.shown {
+            eprint!("\r\x1b[2K{}", progress(self.done, self.total, self.palette));
+        }
+    }
+
+    fn finish(&self) {
+        if self.shown {
+            eprint!("\r\x1b[2K");
+        }
+    }
+}
+
+fn check(files: &[String], tsc_flags: &[TscFlag]) -> ExitCode {
+    let mut bar = Progress::start(files.len());
+    let mut outcomes: Vec<Result<FileReport, String>> =
+        files.iter().map(|file| report(file)).collect();
+    let clean: Vec<usize> = outcomes
         .iter()
         .enumerate()
-        .map(|(index, file)| {
-            let outcome = report(file);
-            if show_progress {
-                eprint!("\r\x1b[2K{}", progress(index + 1, files.len(), bar_palette));
-            }
-            outcome
-        })
-        .partition(Result::is_ok);
-    if show_progress {
-        eprint!("\r\x1b[2K");
+        .filter(|(_, outcome)| outcome.as_ref().is_ok_and(|it| !it.failed()))
+        .map(|(index, _)| index)
+        .collect();
+    (0..files.len() - clean.len()).for_each(|_| bar.advance());
+    if !clean.is_empty() {
+        let paths: Vec<PathBuf> = clean.iter().map(|&index| absolute(&files[index])).collect();
+        let checked = type_check(
+            &paths,
+            compiler_options(tsc_flags),
+            |position, violations| {
+                if let Ok(report) = &mut outcomes[clean[position]] {
+                    report.violations = violations;
+                }
+                bar.advance();
+            },
+        );
+        if let Err(error) = checked {
+            bar.finish();
+            eprintln!("{error}");
+            return ExitCode::FAILURE;
+        }
     }
+    bar.finish();
+    let (reports, unreadable): (Vec<_>, Vec<_>) = outcomes.into_iter().partition(Result::is_ok);
     let reports: Vec<FileReport> = reports.into_iter().filter_map(Result::ok).collect();
     unreadable
         .into_iter()
@@ -62,6 +113,7 @@ fn check(files: &[String]) -> ExitCode {
         .for_each(|error| eprintln!("{error}"));
     let unreadable = reports.len() < files.len();
     if !(unreadable && reports.is_empty()) {
+        let no_color = std::env::var("NO_COLOR").ok();
         let palette = choose_palette(std::io::stdout().is_terminal(), no_color.as_deref());
         print!("{}", render(&reports, palette));
     }
@@ -70,6 +122,20 @@ fn check(files: &[String]) -> ExitCode {
     } else {
         ExitCode::SUCCESS
     }
+}
+
+fn compiler_options(tsc_flags: &[TscFlag]) -> Map<String, Value> {
+    tsc_flags
+        .iter()
+        .map(|flag| match flag {
+            TscFlag::Switch(name) => (name.clone(), Value::Bool(true)),
+            TscFlag::Value(name, value) => (name.clone(), Value::String(value.clone())),
+        })
+        .collect()
+}
+
+fn absolute(file: &str) -> PathBuf {
+    std::path::absolute(file).unwrap_or_else(|_| PathBuf::from(file))
 }
 
 fn report(file: &str) -> Result<FileReport, String> {

@@ -110,7 +110,11 @@ struct Scan<'l> {
 impl Scan<'_> {
     fn report(&mut self, offset: u32, message: String) {
         let line = self.lines.line_of(offset);
-        self.found.push(Violation { line, message });
+        self.found.push(Violation {
+            line,
+            message,
+            code: None,
+        });
     }
 
     fn check_name(&mut self, name: &str, offset: u32) {

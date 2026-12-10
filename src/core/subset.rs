@@ -12,6 +12,7 @@ mod top_level;
 pub struct Violation {
     pub line: usize,
     pub message: String,
+    pub code: Option<String>,
 }
 
 pub fn find_violations(source: &str) -> Vec<Violation> {

@@ -26,19 +26,52 @@ fn assert_matches_upstream(dir: &str, name: &str) {
 }
 
 fn upstream_violations(stdout: &str) -> Vec<(usize, String)> {
-    stdout
-        .lines()
-        .filter_map(|line| line.strip_prefix("  Line "))
-        .filter_map(|rest| rest.split_once(": "))
-        .map(|(line, message)| (line.parse().unwrap(), message.to_string()))
-        .collect()
+    let mut found: Vec<(usize, String)> = Vec::new();
+    for line in stdout.lines() {
+        match line
+            .strip_prefix("  Line ")
+            .and_then(|it| it.split_once(": "))
+        {
+            Some((number, message)) => found.push((number.parse().unwrap(), message.to_string())),
+            None => {
+                if let Some((_, message)) = found.last_mut() {
+                    message.push_str(line);
+                }
+            }
+        }
+    }
+    normalised(found)
 }
 
 fn violations(stdout: &str) -> Vec<(usize, String)> {
-    stdout
-        .lines()
-        .filter_map(|line| line.trim_start().split_once("  "))
-        .filter_map(|(line, message)| Some((line.parse().ok()?, message.to_string())))
+    let mut found: Vec<(usize, String)> = Vec::new();
+    for line in stdout.lines() {
+        let entry = line
+            .trim_start()
+            .split_once("  ")
+            .and_then(|(number, message)| Some((number.parse().ok()?, message)));
+        match entry {
+            Some((number, message)) => found.push((number, message.to_string())),
+            None if line.starts_with(' ') => {
+                if let Some((_, message)) = found.last_mut() {
+                    message.push_str(line);
+                }
+            }
+            None => {}
+        }
+    }
+    normalised(found)
+}
+
+fn normalised(found: Vec<(usize, String)>) -> Vec<(usize, String)> {
+    found
+        .into_iter()
+        .map(|(line, message)| {
+            (
+                line,
+                message.split_whitespace().collect::<Vec<_>>().join(" "),
+            )
+        })
         .collect()
 }
 
@@ -90,6 +123,13 @@ mod fixtures {
         rejects_object_assign => "invalid-object-assign",
         rejects_mutating_method => "invalid-mutating-method",
         rejects_math_random => "invalid-nondeterministic",
+        reports_wrong_type => "invalid-wrong-type",
+        reports_missing_field => "invalid-missing-field",
+        reports_bad_union_member => "invalid-bad-union",
+        reports_wrong_optional_type => "invalid-optional-wrong-type",
+        reports_wrong_type_in_nested_array => "invalid-nested-array",
+        reports_wrong_type_in_generic => "invalid-generic",
+        reports_unknown_json_parse_result => "invalid-json-parse-any",
         accepts_arrow_functions => "valid-arrow-functions",
         accepts_function_declarations => "valid-function-decl",
         accepts_pure_updates => "valid-pure-updates",

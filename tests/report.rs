@@ -12,6 +12,7 @@ fn failing() -> Vec<FileReport> {
             violations: vec![Violation {
                 line: 12,
                 message: "'let' is not allowed.".to_string(),
+                code: None,
             }],
         },
     ]
@@ -85,5 +86,44 @@ fn colours_progress_with_the_nord_palette() {
     assert_eq!(
         progress(1, 2, &Palette::NORD),
         "\x1b[38;2;136;192;208m━━━━━━━━━━━━\x1b[0m\x1b[38;2;76;86;106m────────────\x1b[0m  \x1b[38;2;76;86;106m1/2\x1b[0m"
+    );
+}
+
+#[test]
+fn aligns_continuation_lines_and_appends_the_code() {
+    let reports = vec![FileReport {
+        path: "a.pure.ts".to_string(),
+        violations: vec![Violation {
+            line: 7,
+            message:
+                "Type 'string' is not assignable to type 'User'.\n  Property 'age' is missing."
+                    .to_string(),
+            code: Some("TS2322".to_string()),
+        }],
+    }];
+    assert_eq!(
+        render(&reports, &Palette::PLAIN),
+        "a.pure.ts
+   7  Type 'string' is not assignable to type 'User'.
+        Property 'age' is missing. [TS2322]
+
+1 of 1 file failed   1 violation
+"
+    );
+}
+
+#[test]
+fn mutes_the_code_with_the_nord_palette() {
+    let reports = vec![FileReport {
+        path: "a.pure.ts".to_string(),
+        violations: vec![Violation {
+            line: 1,
+            message: "Bad.".to_string(),
+            code: Some("TS1".to_string()),
+        }],
+    }];
+    assert!(
+        render(&reports, &Palette::NORD)
+            .contains("\x1b[38;2;216;222;233mBad.\x1b[0m \x1b[38;2;76;86;106m[TS1]\x1b[0m\n")
     );
 }

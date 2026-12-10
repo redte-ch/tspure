@@ -93,11 +93,28 @@ fn block(report: &FileReport, palette: &Palette) -> String {
             format!(
                 "{}  {}\n",
                 palette.paint(palette.muted, &format!("{:>width$}", it.line)),
-                palette.paint(palette.text, &it.message)
+                message(it, width, palette)
             )
         })
         .collect();
     format!("{}\n{lines}", palette.paint(palette.path, &report.path))
+}
+
+fn message(violation: &Violation, width: usize, palette: &Palette) -> String {
+    let indent = format!("\n{}", " ".repeat(width + 2));
+    let text = violation
+        .message
+        .split('\n')
+        .map(|line| palette.paint(palette.text, line))
+        .collect::<Vec<_>>()
+        .join(&indent);
+    match &violation.code {
+        Some(code) => format!(
+            "{text} {}",
+            palette.paint(palette.muted, &format!("[{code}]"))
+        ),
+        None => text,
+    }
 }
 
 fn summary(total: usize, failing: &[&FileReport], palette: &Palette) -> String {
