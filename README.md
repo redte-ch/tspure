@@ -163,7 +163,9 @@ cargo test
 
 Every rule is pinned by a test that compares tspure with the output of the
 original purets. Work test first, one behaviour at a time, and write commit
-messages as [Conventional Commits](https://www.conventionalcommits.org).
+messages as [Conventional Commits](https://www.conventionalcommits.org). The
+details, including how to pin a new case, are in
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits
 
