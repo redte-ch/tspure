@@ -3,7 +3,7 @@ use std::process::ExitCode;
 
 use ignore::WalkBuilder;
 use tspure::core::command::{Command, HELP, parse_command};
-use tspure::core::report::{FileReport, choose_palette, render};
+use tspure::core::report::{FileReport, choose_palette, progress, render};
 use tspure::core::subset::find_violations;
 
 fn main() -> ExitCode {
@@ -38,10 +38,23 @@ fn pure_files() -> Vec<String> {
 }
 
 fn check(files: &[String]) -> ExitCode {
+    let no_color = std::env::var("NO_COLOR").ok();
+    let show_progress = std::io::stderr().is_terminal();
+    let bar_palette = choose_palette(show_progress, no_color.as_deref());
     let (reports, unreadable): (Vec<_>, Vec<_>) = files
         .iter()
-        .map(|file| report(file))
+        .enumerate()
+        .map(|(index, file)| {
+            let outcome = report(file);
+            if show_progress {
+                eprint!("\r\x1b[2K{}", progress(index + 1, files.len(), bar_palette));
+            }
+            outcome
+        })
         .partition(Result::is_ok);
+    if show_progress {
+        eprint!("\r\x1b[2K");
+    }
     let reports: Vec<FileReport> = reports.into_iter().filter_map(Result::ok).collect();
     unreadable
         .into_iter()
@@ -49,7 +62,6 @@ fn check(files: &[String]) -> ExitCode {
         .for_each(|error| eprintln!("{error}"));
     let unreadable = reports.len() < files.len();
     if !(unreadable && reports.is_empty()) {
-        let no_color = std::env::var("NO_COLOR").ok();
         let palette = choose_palette(std::io::stdout().is_terminal(), no_color.as_deref());
         print!("{}", render(&reports, palette));
     }

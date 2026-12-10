@@ -14,6 +14,7 @@ impl FileReport {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Palette {
     path: &'static str,
+    accent: &'static str,
     muted: &'static str,
     text: &'static str,
     failure: &'static str,
@@ -23,6 +24,7 @@ pub struct Palette {
 impl Palette {
     pub const PLAIN: Palette = Palette {
         path: "",
+        accent: "",
         muted: "",
         text: "",
         failure: "",
@@ -31,6 +33,7 @@ impl Palette {
 
     pub const NORD: Palette = Palette {
         path: "\x1b[1;38;2;136;192;208m",
+        accent: "\x1b[38;2;136;192;208m",
         muted: "\x1b[38;2;76;86;106m",
         text: "\x1b[38;2;216;222;233m",
         failure: "\x1b[38;2;191;97;106m",
@@ -38,7 +41,7 @@ impl Palette {
     };
 
     fn paint(&self, colour: &str, text: &str) -> String {
-        if colour.is_empty() {
+        if colour.is_empty() || text.is_empty() {
             text.to_string()
         } else {
             format!("{colour}{text}\x1b[0m")
@@ -52,6 +55,18 @@ pub fn choose_palette(is_terminal: bool, no_color: Option<&str>) -> &'static Pal
     } else {
         &Palette::PLAIN
     }
+}
+
+const BAR_WIDTH: usize = 24;
+
+pub fn progress(done: usize, total: usize, palette: &Palette) -> String {
+    let filled = (done * BAR_WIDTH).checked_div(total).unwrap_or(0);
+    format!(
+        "{}{}  {}",
+        palette.paint(palette.accent, &"━".repeat(filled)),
+        palette.paint(palette.muted, &"─".repeat(BAR_WIDTH - filled)),
+        palette.paint(palette.muted, &format!("{done}/{total}"))
+    )
 }
 
 pub fn render(reports: &[FileReport], palette: &Palette) -> String {
