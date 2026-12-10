@@ -66,7 +66,111 @@ function diagnosticsOf(sourceFile) {
     }));
 }
 
+const PURE_LIBRARY_MEMBERS = new Map(
+  Object.entries({
+    Math: "abs acos acosh asin asinh atan atanh atan2 ceil cbrt exp expm1 floor fround hypot imul log log1p log2 log10 max min pow round sign sin sinh sqrt tan tanh trunc clz32",
+    ObjectConstructor: "is keys values entries fromEntries hasOwn",
+    ArrayConstructor: "isArray of",
+    Array: "at concat every filter find findIndex findLast findLastIndex flat flatMap includes indexOf join lastIndexOf map reduce reduceRight slice some toReversed toSorted toSpliced with",
+    ReadonlyArray: "at concat every filter find findIndex findLast findLastIndex flat flatMap includes indexOf join lastIndexOf map reduce reduceRight slice some toReversed toSorted toSpliced with",
+    String: "at charAt charCodeAt codePointAt concat endsWith includes indexOf lastIndexOf normalize padEnd padStart repeat replace replaceAll slice split startsWith substring toLowerCase toUpperCase trim trimEnd trimStart toString valueOf",
+    StringConstructor: "fromCharCode fromCodePoint",
+    Number: "toExponential toFixed toPrecision toString valueOf",
+    NumberConstructor: "isFinite isInteger isNaN isSafeInteger parseFloat parseInt",
+    Boolean: "toString valueOf",
+    JSON: "parse stringify",
+  }).map(([owner, names]) => [owner, new Set(names.split(" "))]),
+);
+const PURE_LIBRARY_GLOBALS = new Set([
+  "parseInt", "parseFloat", "isFinite", "isNaN",
+  "encodeURI", "encodeURIComponent", "decodeURI", "decodeURIComponent",
+]);
+
+const checker = program.getTypeChecker();
+
+const isRuntimeFunction = (node) =>
+  ts.isArrowFunction(node) || ts.isFunctionExpression(node) ||
+  ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) ||
+  ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node);
+
+const isDefaultLibrary = (file) => program.isSourceFileDefaultLibrary(file);
+
+function purityErrorsOf(sourceFile) {
+  const errors = [];
+  const seen = new Set();
+  function report(node, message) {
+    const line = sourceFile.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+    const key = `${line}:${message}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      errors.push({ line, code: "PURETS", message });
+    }
+  }
+  function checkCallableType(node, type) {
+    if (type.isUnionOrIntersection()) {
+      for (const part of type.types) checkCallableType(node, part);
+      return;
+    }
+    const symbol = type.getSymbol();
+    if (symbol?.name === "Function" && symbol.declarations?.some((it) => isDefaultLibrary(it.getSourceFile()))) {
+      report(node, "Dynamic Function values are not allowed. Use a checked function with a concrete signature.");
+    }
+    for (const signature of type.getCallSignatures()) {
+      const declaration = signature.getDeclaration();
+      if (!declaration) {
+        report(node, "Callable provenance is unknown; this operation is not allowed in pure code.");
+        continue;
+      }
+      const file = declaration.getSourceFile();
+      if (!isDefaultLibrary(file) && !isOverrides(file.fileName)) continue;
+      const owner = declaration.parent?.name?.text;
+      const name = declaration.name?.text;
+      const allowed = PURE_LIBRARY_MEMBERS.get(owner)?.has(name) ||
+        (ts.isFunctionDeclaration(declaration) && PURE_LIBRARY_GLOBALS.has(name));
+      if (!allowed) {
+        report(node, `Standard-library operation '${owner ? owner + "." : ""}${name || "call"}' is not allowed. Only reviewed pure operations may be used.`);
+      }
+    }
+  }
+  function walk(node) {
+    const isMemberReceiver = node.parent &&
+      (ts.isPropertyAccessExpression(node.parent) || ts.isElementAccessExpression(node.parent)) &&
+      node.parent.expression === node;
+    const isBindingSource = node.parent && ts.isVariableDeclaration(node.parent) &&
+      node.parent.initializer === node && ts.isObjectBindingPattern(node.parent.name);
+    if (!isMemberReceiver && !isBindingSource &&
+        (ts.isIdentifier(node) || ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))) {
+      checkCallableType(node, checker.getTypeAtLocation(node));
+    }
+    if (ts.isCallExpression(node) || ts.isTaggedTemplateExpression(node)) {
+      const callee = ts.isCallExpression(node) ? node.expression : node.tag;
+      const type = checker.getTypeAtLocation(callee);
+      if (type.flags & ts.TypeFlags.Any) {
+        report(node, "Calling a value of type 'any' is not allowed. Callable purity cannot be checked.");
+      }
+      checkCallableType(callee, type);
+    }
+    if (isRuntimeFunction(node) && node.body && !ts.isSetAccessorDeclaration(node)) {
+      const signature = checker.getSignatureFromDeclaration(node);
+      if (signature) {
+        const type = checker.getReturnTypeOfSignature(signature);
+        const name = checker.typeToString(type);
+        if (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.Void | ts.TypeFlags.Never)) {
+          report(node, `Function infers return type '${name}'. Functions must return a concrete data type.`);
+        }
+        if (checker.getPromisedTypeOfPromise(type)) {
+          report(node, `Function infers return type '${name}'. Async/Promise types are not allowed.`);
+        }
+      }
+    }
+    ts.forEachChild(node, walk);
+  }
+  walk(sourceFile);
+  return errors.sort((a, b) => a.line - b.line);
+}
+
 input.files.forEach((file, index) => {
   const sourceFile = program.getSourceFile(file);
-  emit({ index, errors: sourceFile ? diagnosticsOf(sourceFile) : [] });
+  const errors = sourceFile ? [...diagnosticsOf(sourceFile), ...purityErrorsOf(sourceFile)] : [];
+  emit({ index, errors });
 });
