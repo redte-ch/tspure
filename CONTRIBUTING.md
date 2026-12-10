@@ -76,6 +76,8 @@ a golden:
 - The assignment message has a colon where upstream writes an em-dash; the
   harness applies that single substitution.
 - `as const` and `<const>` are accepted: they only narrow a literal's type.
+- A private `declare const S: unique symbol`, and a cast to a brand keyed by
+  such a symbol in the same file, are accepted: the smart constructor pattern.
 - `import type` is accepted from any package: it is erased at compile time.
 - `--allow <package>` and `tsconfig.json` path aliases do not exist upstream.
 

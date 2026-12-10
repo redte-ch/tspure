@@ -4,6 +4,7 @@ use oxc_ast::ast::{
 };
 use oxc_span::GetSpan;
 
+use super::brand::is_private_unique_symbol;
 use super::{AllowedPackages, CLASS, LineIndex, Violation, mutable_binding_message};
 
 const EXPRESSION_STATEMENT: &str = "Expression statements are not allowed. Only type declarations and const assignments are permitted.";
@@ -56,6 +57,7 @@ fn statement_messages(statement: &Statement, allowed: &AllowedPackages) -> Vec<S
         | Statement::ThrowStatement(_) => {
             vec!["Control flow statements are not allowed in .pure.ts files.".to_string()]
         }
+        Statement::VariableDeclaration(it) if is_private_unique_symbol(it) => Vec::new(),
         _ => statement
             .as_declaration()
             .map_or_else(Vec::new, declaration_messages),

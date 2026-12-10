@@ -400,3 +400,79 @@ fn accepts_const_assertions() {
         .success()
         .stdout("1 file checked   all pure\n");
 }
+
+const EMAIL: &str = "declare const EmailBrand: unique symbol
+
+export type Email = string & { readonly [EmailBrand]: true }
+
+export const parseEmail = (raw: string): Email | null =>
+  raw.includes(\"@\") ? (raw as Email) : null
+";
+
+#[test]
+fn accepts_a_private_unique_symbol_declaration() {
+    let root = project(&[(
+        "brand.pure.ts",
+        "declare const EmailBrand: unique symbol\n\nexport type Email = string & { readonly [EmailBrand]: true }\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}
+
+#[test]
+fn still_rejects_an_exported_unique_symbol_declaration() {
+    let root = project(&[(
+        "brand.pure.ts",
+        "export declare const EmailBrand: unique symbol\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .code(1)
+        .stdout(contains("'declare' is not allowed in .pure.ts files."));
+}
+
+#[test]
+fn accepts_casting_to_a_brand_the_file_owns() {
+    let root = project(&[("email.pure.ts", EMAIL)]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}
+
+#[test]
+fn rejects_casting_to_a_brand_owned_by_another_file() {
+    let root = project(&[
+        ("email.pure.ts", EMAIL),
+        (
+            "forge.pure.ts",
+            "import type { Email } from \"./email.pure.ts\"\n\nexport const forge = (raw: string): Email => raw as Email\n",
+        ),
+    ]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .code(1)
+        .stdout(contains(
+            "forge.pure.ts\n   3  Type assertions ('as' / angle-bracket) are not allowed.",
+        ))
+        .stdout(contains("email.pure.ts\n").not());
+}
+
+#[test]
+fn rejects_casting_to_a_string_keyed_brand() {
+    let root = project(&[(
+        "email.pure.ts",
+        "export type Email = string & { readonly __brand: \"Email\" }\n\nexport const email = (raw: string): Email => raw as Email\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .code(1)
+        .stdout(contains("   3  Type assertions ('as' / angle-bracket) are not allowed."));
+}

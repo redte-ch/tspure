@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use oxc_ast::ast::{
     AccessorProperty, ArrowFunctionBody, ArrowFunctionExpression, AssignmentExpression,
     AwaitExpression, BindingPattern, BindingProperty, Class, ClassType, ComputedMemberExpression,
@@ -6,7 +8,7 @@ use oxc_ast::ast::{
     ImportDefaultSpecifier, ImportNamespaceSpecifier, LabelIdentifier, MethodDefinition,
     NewExpression, ObjectMethodProperty, ObjectPattern, PropertyDefinition, PropertyKey, Statement,
     StaticMemberExpression, Super, TSAsExpression, TSEnumDeclaration, TSEnumMember,
-    TSEnumMemberName, TSInterfaceDeclaration, TSNamedTupleMember, TSNamespaceDeclaration,
+    TSEnumMemberName, TSInterfaceDeclaration, TSNamedTupleMember, TSNamespaceDeclaration, TSType,
     TSTypeAnnotation, TSTypeAssertion, TemplateLiteral, ThisExpression, UnaryExpression,
     UpdateExpression, YieldExpression,
 };
@@ -15,6 +17,7 @@ use oxc_span::GetSpan;
 use oxc_syntax::operator::UnaryOperator;
 use oxc_syntax::scope::ScopeFlags;
 
+use super::brand::{brands, is_brand};
 use super::{CLASS, LineIndex, Violation, mutable_binding_message};
 
 pub(super) fn violations(
@@ -25,6 +28,7 @@ pub(super) fn violations(
     let mut scan = Scan {
         source,
         lines,
+        brands: brands(program),
         function_start: None,
         found: Vec::new(),
     };
@@ -101,6 +105,7 @@ const BODY_STATEMENT: &str =
 const DISCARDED_EXPRESSION: &str = "Expression statements are not allowed inside functions. A statement whose result is discarded can only be a side effect.";
 
 struct Scan<'l> {
+    brands: HashSet<String>,
     source: &'l str,
     lines: &'l LineIndex,
     function_start: Option<u32>,
@@ -115,6 +120,10 @@ impl Scan<'_> {
             message,
             code: None,
         });
+    }
+
+    fn is_narrowing(&self, annotation: &TSType) -> bool {
+        annotation.is_const_type_reference() || is_brand(annotation, &self.brands)
     }
 
     fn check_name(&mut self, name: &str, offset: u32) {
@@ -355,14 +364,14 @@ impl<'a> Visit<'a> for Scan<'_> {
     }
 
     fn visit_ts_as_expression(&mut self, it: &TSAsExpression<'a>) {
-        if !it.type_annotation.is_const_type_reference() {
+        if !self.is_narrowing(&it.type_annotation) {
             self.report(it.span.start, TYPE_ASSERTION.to_string());
         }
         walk::walk_ts_as_expression(self, it);
     }
 
     fn visit_ts_type_assertion(&mut self, it: &TSTypeAssertion<'a>) {
-        if !it.type_annotation.is_const_type_reference() {
+        if !self.is_narrowing(&it.type_annotation) {
             self.report(it.span.start, TYPE_ASSERTION.to_string());
         }
         walk::walk_ts_type_assertion(self, it);
