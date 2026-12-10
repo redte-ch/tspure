@@ -474,5 +474,7 @@ fn rejects_casting_to_a_string_keyed_brand() {
         .current_dir(root.path())
         .assert()
         .code(1)
-        .stdout(contains("   3  Type assertions ('as' / angle-bracket) are not allowed."));
+        .stdout(contains(
+            "   3  Type assertions ('as' / angle-bracket) are not allowed.",
+        ));
 }
