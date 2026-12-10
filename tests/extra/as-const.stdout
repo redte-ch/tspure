@@ -1,3 +1,0 @@
-✗ Invalid .pure.ts file:
-
-  Line 1: Type assertions ('as' / angle-bracket) are not allowed. Use type narrowing instead.

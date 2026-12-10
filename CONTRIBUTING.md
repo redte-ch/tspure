@@ -69,9 +69,15 @@ To pin a new edge case:
 4. Add each case to the `extra` block of `tests/golden.rs`, named after the
    behaviour it proves: `rejects_members_in_optional_chains => "optional-chain-members"`.
 
-Recorded outputs are data, never edited by hand. One deliberate difference
-exists: upstream writes an em-dash in the assignment message, tspure writes a
-colon, and the harness applies that single substitution.
+Recorded outputs are data, never edited by hand. tspure differs from upstream
+on purpose in a few places, each pinned by a test in `tests/cli.rs` instead of
+a golden:
+
+- The assignment message has a colon where upstream writes an em-dash; the
+  harness applies that single substitution.
+- `as const` and `<const>` are accepted: they only narrow a literal's type.
+- `import type` is accepted from any package: it is erased at compile time.
+- `--allow <package>` and `tsconfig.json` path aliases do not exist upstream.
 
 ## Working test first
 

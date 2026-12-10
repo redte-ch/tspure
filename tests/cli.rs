@@ -387,3 +387,16 @@ fn keeps_its_own_strictness_whatever_the_project_tsconfig_says() {
         .code(1)
         .stdout(contains("[TS7006]"));
 }
+
+#[test]
+fn accepts_const_assertions() {
+    let root = project(&[(
+        "codes.pure.ts",
+        "export const COUNTRY_CODES = ['FR', 'CH', 'BE'] as const\nexport const ONE = <const>1\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}

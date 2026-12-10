@@ -151,7 +151,7 @@ Inside a function body: `const`, `return`, `if` and `switch`. That is enough.
 | `eval`, `Function`, `Reflect`, `Proxy`, `globalThis`, `constructor`, `__proto__` | Escape hatches |
 | `async`, `await`, `yield`, generators, `Promise` return types | Effects |
 | Loops, `throw`, `try`, discarded expressions | Mutation, partiality, side effects |
-| `as` and `<T>` assertions | Lies to the type checker: narrow instead |
+| `as` and `<T>` assertions, except `as const` | Lies to the type checker: narrow instead |
 | `import` from anything but `.pure.ts` or an `--allow`ed package, default imports, `export default` | Breaks the island |
 | Return types `void`, `any`, `never`, `unknown`, even when inferred | A pure function returns data |
 | Standard-library calls outside a reviewed allowlist, even when aliased | Unknown effects |

@@ -176,7 +176,6 @@ mod extra {
         rejects_global_as_statement_label => "global-as-label",
         ignores_global_as_binding_name => "global-as-parameter-and-type-parameter",
         rejects_super => "super-in-method",
-        rejects_as_const => "as-const",
         rejects_angle_bracket_assertion => "angle-bracket-assertion",
         accepts_satisfies => "satisfies-is-allowed",
         rejects_compound_assignments => "compound-assignments",

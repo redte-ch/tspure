@@ -355,12 +355,16 @@ impl<'a> Visit<'a> for Scan<'_> {
     }
 
     fn visit_ts_as_expression(&mut self, it: &TSAsExpression<'a>) {
-        self.report(it.span.start, TYPE_ASSERTION.to_string());
+        if !it.type_annotation.is_const_type_reference() {
+            self.report(it.span.start, TYPE_ASSERTION.to_string());
+        }
         walk::walk_ts_as_expression(self, it);
     }
 
     fn visit_ts_type_assertion(&mut self, it: &TSTypeAssertion<'a>) {
-        self.report(it.span.start, TYPE_ASSERTION.to_string());
+        if !it.type_annotation.is_const_type_reference() {
+            self.report(it.span.start, TYPE_ASSERTION.to_string());
+        }
         walk::walk_ts_type_assertion(self, it);
     }
 
