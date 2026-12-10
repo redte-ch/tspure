@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: Can only import from .pure.ts files. './lib' is not a .pure.ts module.
+  Line 1: Default imports are not allowed. Use named imports: import { x } from '...'.

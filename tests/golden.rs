@@ -41,6 +41,11 @@ mod fixtures {
         rejects_namespace => "invalid-has-namespace",
         rejects_declare => "invalid-has-declare",
         rejects_export_default => "invalid-has-export",
+        rejects_import_from_non_pure_module => "invalid-has-import",
+        rejects_import_from_node_module => "invalid-import-non-pure",
+        rejects_default_import => "invalid-default-import",
+        accepts_import_from_pure_module => "valid-with-import",
+        accepts_named_exports => "valid-with-exports",
     }
 }
 
@@ -53,5 +58,8 @@ mod extra {
         rejects_export_equals => "export-equals",
         rejects_exported_declare => "export-declare-const",
         rejects_declared_class_twice => "declare-class",
+        rejects_import_equals => "import-equals",
+        accepts_namespace_import_from_pure_module => "import-namespace-pure",
+        rejects_default_and_impure_import_together => "import-default-and-named-impure",
     }
 }
