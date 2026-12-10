@@ -18,8 +18,10 @@ fn main() -> ExitCode {
             println!("{HELP}");
             ExitCode::SUCCESS
         }
-        Command::CheckFile { file, tsc_flags } => check(&[file], &tsc_flags),
-        Command::CheckProject { tsc_flags } => check(&pure_files(), &tsc_flags),
+        Command::Check { file, tsc_flags } => {
+            let files = file.map_or_else(pure_files, |file| vec![file]);
+            check(&files, &tsc_flags)
+        }
     }
 }
 

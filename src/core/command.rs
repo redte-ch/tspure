@@ -1,11 +1,8 @@
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
     ShowHelp,
-    CheckProject {
-        tsc_flags: Vec<TscFlag>,
-    },
-    CheckFile {
-        file: String,
+    Check {
+        file: Option<String>,
         tsc_flags: Vec<TscFlag>,
     },
 }
@@ -33,10 +30,9 @@ pub fn parse_command(args: &[String]) -> Command {
         None => (args, Vec::new()),
     };
     match positional.first().map(String::as_str) {
-        None => Command::CheckProject { tsc_flags },
         Some("--help" | "-h") => Command::ShowHelp,
-        Some(file) => Command::CheckFile {
-            file: file.to_string(),
+        file => Command::Check {
+            file: file.map(str::to_string),
             tsc_flags,
         },
     }
