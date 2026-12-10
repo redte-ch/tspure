@@ -135,3 +135,22 @@ fn checks_the_project_when_only_tsc_flags_are_given() {
         .success()
         .stdout("1 file checked   all pure\n");
 }
+
+#[test]
+fn skips_dependency_build_hidden_and_gitignored_paths() {
+    let root = project(&[
+        ("a.pure.ts", "export const a: number = 1\n"),
+        ("node_modules/pkg/b.pure.ts", "let b = 2\n"),
+        ("target/c.pure.ts", "let c = 3\n"),
+        (".git/d.pure.ts", "let d = 4\n"),
+        (".cache/e.pure.ts", "let e = 5\n"),
+        (".gitignore", "generated/\n*.draft.pure.ts\n"),
+        ("generated/f.pure.ts", "let f = 6\n"),
+        ("src/g.draft.pure.ts", "let g = 7\n"),
+    ]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}

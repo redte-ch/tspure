@@ -17,8 +17,14 @@ fn main() -> ExitCode {
     }
 }
 
+const SKIPPED_DIRECTORIES: [&str; 2] = ["node_modules", "target"];
+
 fn pure_files() -> Vec<String> {
     let mut files: Vec<String> = WalkBuilder::new(".")
+        .require_git(false)
+        .filter_entry(|entry| {
+            !SKIPPED_DIRECTORIES.contains(&entry.file_name().to_string_lossy().as_ref())
+        })
         .build()
         .filter_map(Result::ok)
         .filter(|entry| entry.file_type().is_some_and(|it| it.is_file()))
