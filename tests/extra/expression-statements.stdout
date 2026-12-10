@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: Expression statements are not allowed. Only type declarations and const assignments are permitted.
+  Line 3: Expression statements are not allowed. Only type declarations and const assignments are permitted.

@@ -1,7 +1,7 @@
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
     Declaration, ExportDefaultDeclarationKind, ImportDeclaration, ImportDeclarationSpecifier,
-    Program, Statement,
+    Program, Statement, VariableDeclarationKind,
 };
 use oxc_parser::Parser;
 use oxc_span::{GetSpan, SourceType};
@@ -19,17 +19,20 @@ pub fn find_violations(source: &str) -> Vec<Violation> {
     top_level_violations(&parsed.program, &lines)
 }
 
+const EXPRESSION_STATEMENT: &str = "Expression statements are not allowed. Only type declarations and const assignments are permitted.";
+
 fn top_level_violations(program: &Program, lines: &LineIndex) -> Vec<Violation> {
-    program
-        .body
-        .iter()
-        .flat_map(|statement| {
-            let line = lines.line_of(statement.span().start);
-            statement_messages(statement)
-                .into_iter()
-                .map(move |message| Violation { line, message })
-        })
-        .collect()
+    let directives = program.directives.iter().map(|directive| Violation {
+        line: lines.line_of(directive.span.start),
+        message: EXPRESSION_STATEMENT.to_string(),
+    });
+    let statements = program.body.iter().flat_map(|statement| {
+        let line = lines.line_of(statement.span().start);
+        statement_messages(statement)
+            .into_iter()
+            .map(move |message| Violation { line, message })
+    });
+    directives.chain(statements).collect()
 }
 
 const DECLARE: &str = "'declare' is not allowed in .pure.ts files.";
@@ -46,6 +49,18 @@ fn statement_messages(statement: &Statement) -> Vec<String> {
         Statement::ExportDefaultDeclaration(export) => default_export_messages(&export.declaration),
         Statement::TSExportAssignment(_) => vec![EXPORT_ASSIGNMENT.to_string()],
         Statement::ImportDeclaration(import) => import_messages(import),
+        Statement::ExpressionStatement(_) => vec![EXPRESSION_STATEMENT.to_string()],
+        Statement::IfStatement(_)
+        | Statement::ForStatement(_)
+        | Statement::ForInStatement(_)
+        | Statement::ForOfStatement(_)
+        | Statement::WhileStatement(_)
+        | Statement::DoWhileStatement(_)
+        | Statement::SwitchStatement(_)
+        | Statement::TryStatement(_)
+        | Statement::ThrowStatement(_) => {
+            vec!["Control flow statements are not allowed in .pure.ts files.".to_string()]
+        }
         _ => statement
             .as_declaration()
             .map_or_else(Vec::new, declaration_messages),
@@ -83,10 +98,15 @@ fn declaration_messages(declaration: &Declaration) -> Vec<String> {
         }
         _ => None,
     };
+    let mutable = match declaration {
+        Declaration::VariableDeclaration(it) => mutable_binding_message(it.kind),
+        _ => None,
+    };
     let declare = is_declared(declaration).then_some(DECLARE);
-    kind.into_iter()
-        .chain(declare)
-        .map(str::to_string)
+    kind.map(str::to_string)
+        .into_iter()
+        .chain(mutable)
+        .chain(declare.map(str::to_string))
         .collect()
 }
 
@@ -106,6 +126,17 @@ fn import_messages(import: &ImportDeclaration) -> Vec<String> {
                 .to_string()
         });
     impure_source.into_iter().chain(default_import).collect()
+}
+
+fn mutable_binding_message(kind: VariableDeclarationKind) -> Option<String> {
+    let keyword = match kind {
+        VariableDeclarationKind::Const => return None,
+        VariableDeclarationKind::Let => "let",
+        _ => "var",
+    };
+    Some(format!(
+        "'{keyword}' is not allowed. Use 'const' for all declarations."
+    ))
 }
 
 fn is_declared(declaration: &Declaration) -> bool {

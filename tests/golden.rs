@@ -46,6 +46,8 @@ mod fixtures {
         rejects_default_import => "invalid-default-import",
         accepts_import_from_pure_module => "valid-with-import",
         accepts_named_exports => "valid-with-exports",
+        rejects_let_and_var => "invalid-has-let",
+        rejects_let_among_values => "invalid-code-in-values",
     }
 }
 
@@ -61,5 +63,9 @@ mod extra {
         rejects_import_equals => "import-equals",
         accepts_namespace_import_from_pure_module => "import-namespace-pure",
         rejects_default_and_impure_import_together => "import-default-and-named-impure",
+        reports_using_as_var => "using-declaration",
+        rejects_top_level_control_flow => "control-flow-statements",
+        rejects_top_level_expression_statements => "expression-statements",
+        accepts_empty_block_and_statement => "empty-block-and-statement",
     }
 }
