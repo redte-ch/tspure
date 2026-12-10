@@ -5,6 +5,11 @@ edition = "2024"
 description = "TypeScript minus minus: a pure subset of TypeScript for typed data and functions"
 license = "MIT"
 repository = "https://github.com/redte-ch/tspure"
+homepage = "https://github.com/redte-ch/tspure#readme"
+readme = "README.md"
+keywords = ["typescript", "purity", "linter", "functional", "cli"]
+categories = ["command-line-utilities", "development-tools"]
+include = ["/src", "/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE"]
 
 [dependencies]
 ignore = "0.4.35"
@@ -21,3 +26,8 @@ serde_json = "1.0.157"
 assert_cmd = "2.2"
 predicates = "3"
 tempfile = "3.27.0"
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"
