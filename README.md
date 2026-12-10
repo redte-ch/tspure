@@ -102,7 +102,7 @@ it on everything rather than on the changed files.
 ```yaml
 repos:
   - repo: https://github.com/redte-ch/tspure
-    rev: v0.3.0
+    rev: v0.4.0
     hooks:
       - id: tspure
 ```
