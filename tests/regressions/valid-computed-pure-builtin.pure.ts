@@ -1,0 +1,1 @@
+const key = "abs"; export const f = (x: number): number => Math[key](x);

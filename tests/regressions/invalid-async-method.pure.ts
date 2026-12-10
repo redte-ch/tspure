@@ -1,0 +1,1 @@
+export const o = { async f() { return 1 } };

@@ -1,0 +1,1 @@
+export function f({x = Math.random()}: {x?:number} = {}): number { return x }

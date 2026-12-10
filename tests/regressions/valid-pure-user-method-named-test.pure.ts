@@ -1,0 +1,1 @@
+export const o = {test(x: number): boolean {return x > 0}}; export const b = o.test(1);

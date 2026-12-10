@@ -1,0 +1,1 @@
+export const o = { f(x: number): number { if (x > 0) return x; return 0 }, get n(): number { return 1 } };

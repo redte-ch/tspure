@@ -1,0 +1,3 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: 'Date' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.

@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: 'class' is not allowed in .pure.ts files.
+  Line 1: 'declare' is not allowed in .pure.ts files.

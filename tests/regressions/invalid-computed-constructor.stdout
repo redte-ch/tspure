@@ -1,0 +1,4 @@
+✗ Type errors found:
+
+  Line 1: Calling a value of type 'any' is not allowed. Callable purity cannot be checked. [PURETS]
+  Line 1: Dynamic Function values are not allowed. Use a checked function with a concrete signature. [PURETS]

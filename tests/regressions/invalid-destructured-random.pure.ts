@@ -1,0 +1,1 @@
+const {random: roll} = Math; export const f = (): number => roll();

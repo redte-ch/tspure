@@ -1,0 +1,1 @@
+export const f = (): number => (() => 0)["constructor"]("return 1")();

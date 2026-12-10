@@ -1,0 +1,3 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: 'Object.freeze' mutates its argument and is not allowed. Use object spread to build a new value.

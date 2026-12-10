@@ -1,0 +1,1 @@
+export function f(xs: number[], n = xs.push(1)): number { return n }

@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 5: Expression statements are not allowed inside functions. A statement whose result is discarded can only be a side effect.
+  Line 5: Assignment is not allowed. .pure.ts values are immutable — build a new value instead.

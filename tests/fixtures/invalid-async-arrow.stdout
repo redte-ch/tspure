@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 5: 'async' is not allowed. .pure.ts functions must be synchronous and pure.
+  Line 5: Return type 'Promise' is not allowed. .pure.ts functions must be synchronous.

@@ -1,0 +1,1 @@
+export function f(n = Math.random()): number { return n }

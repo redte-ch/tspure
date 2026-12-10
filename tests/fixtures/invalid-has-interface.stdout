@@ -1,0 +1,3 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: 'interface' is not allowed. Use 'type' instead.

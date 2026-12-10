@@ -1,0 +1,1 @@
+const o = Object; export const f = (x: {}) => o.assign(x, {n: 1});

@@ -1,0 +1,1 @@
+export const o = { set f(n: number) { while (true) {} } };

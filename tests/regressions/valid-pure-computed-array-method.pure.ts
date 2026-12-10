@@ -1,0 +1,1 @@
+export const f = (xs: number[]): number[] => xs["map"](x => x + 1);

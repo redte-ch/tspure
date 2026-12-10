@@ -1,0 +1,1 @@
+const inc = (x: number): number => x + 1; const alias = inc; export const f = (xs: number[]): number[] => xs.map(alias);

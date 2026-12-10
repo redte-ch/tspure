@@ -1,0 +1,1 @@
+export const f = (x: {n:number}): {n:number} => Object.freeze(x);

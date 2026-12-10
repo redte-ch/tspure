@@ -1,0 +1,1 @@
+const {constructor: build} = () => 0; export const f = (): number => build("return 1")();

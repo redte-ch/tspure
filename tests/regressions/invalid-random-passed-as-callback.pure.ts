@@ -1,0 +1,1 @@
+const m = Math; export const f = (): number[] => [1].map(m.random);

@@ -1,0 +1,7 @@
+✗ Invalid .pure.ts file:
+
+  Line 7: Control flow statements are not allowed in .pure.ts files.
+  Line 7: 'console' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 8: Control flow statements are not allowed in .pure.ts files.
+  Line 8: '++' / '--' are not allowed. .pure.ts values are immutable.
+  Line 9: Control flow statements are not allowed in .pure.ts files.

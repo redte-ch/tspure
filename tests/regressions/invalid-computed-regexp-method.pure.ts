@@ -1,0 +1,1 @@
+export const f = (r: RegExp): boolean => { const k = "test"; return r[k]("a") };

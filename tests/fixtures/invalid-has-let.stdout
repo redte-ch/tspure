@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 7: 'let' is not allowed. Use 'const' for all declarations.
+  Line 8: 'var' is not allowed. Use 'const' for all declarations.

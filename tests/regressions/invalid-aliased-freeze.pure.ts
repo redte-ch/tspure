@@ -1,0 +1,1 @@
+const {freeze: lock} = Object; export const f = (x: {}) => lock(x);

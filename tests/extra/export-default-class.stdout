@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 3: 'class' is not allowed in .pure.ts files.
+  Line 3: 'export default' is not allowed. Use named exports.

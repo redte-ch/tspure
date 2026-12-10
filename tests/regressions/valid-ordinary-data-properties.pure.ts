@@ -1,0 +1,1 @@
+export const o = {test: "data", freeze: true, random: 1};

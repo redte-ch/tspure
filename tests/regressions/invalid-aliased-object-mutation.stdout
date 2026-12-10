@@ -1,0 +1,4 @@
+✗ Type errors found:
+
+  Line 1: Standard-library operation 'ObjectConstructor.call' is not allowed. Only reviewed pure operations may be used. [PURETS]
+  Line 1: Standard-library operation 'ObjectConstructor.assign' is not allowed. Only reviewed pure operations may be used. [PURETS]

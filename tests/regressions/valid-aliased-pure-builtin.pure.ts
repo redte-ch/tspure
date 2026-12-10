@@ -1,0 +1,1 @@
+const {abs: positive} = Math; export const f = (x: number): number => positive(x);

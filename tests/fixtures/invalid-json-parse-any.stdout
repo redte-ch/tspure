@@ -1,0 +1,3 @@
+✗ Type errors found:
+
+  Line 3: Type 'unknown' is not assignable to type 'User'. [TS2322]

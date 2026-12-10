@@ -1,0 +1,1 @@
+export function f({x = 1}: {x?:number} = {}, n = 2): number { return x + n }

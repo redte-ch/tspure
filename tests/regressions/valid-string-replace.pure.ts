@@ -1,0 +1,1 @@
+export const f = (s: string): string => s.replace("a", "b");

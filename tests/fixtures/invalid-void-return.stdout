@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 5: Return type 'void' is not allowed. Functions must return a concrete data type.
+  Line 5: Expression statements are not allowed inside functions. A statement whose result is discarded can only be a side effect.

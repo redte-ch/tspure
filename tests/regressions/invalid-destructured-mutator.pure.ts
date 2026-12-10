@@ -1,0 +1,1 @@
+export const f = (xs: number[]): number => { const {push: append} = xs; return append.call(xs, 1) };

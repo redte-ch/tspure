@@ -1,0 +1,4 @@
+✗ Type errors found:
+
+  Line 9: Type 'string' is not assignable to type 'number'. [TS2322]
+  Line 11: Property 'email' is missing in type '{ name: string; age: number; }' but required in type 'User'. [TS2741]

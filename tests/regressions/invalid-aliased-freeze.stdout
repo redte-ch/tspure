@@ -1,0 +1,3 @@
+✗ Type errors found:
+
+  Line 1: Standard-library operation 'ObjectConstructor.freeze' is not allowed. Only reviewed pure operations may be used. [PURETS]

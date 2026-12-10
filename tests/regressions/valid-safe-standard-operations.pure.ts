@@ -1,0 +1,1 @@
+export const f = (xs: number[]): string => Object.keys({x: xs.slice(0).toSorted()}).join(",").toUpperCase();

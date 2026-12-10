@@ -1,0 +1,1 @@
+export const f = (): number => { const k = "random"; return Math[k]() };

@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 2: Expression statements are not allowed inside functions. A statement whose result is discarded can only be a side effect.
+  Line 2: '.push()' mutates in place and is not allowed. Build a new value instead (e.g. [...xs, x], xs.toSorted()).

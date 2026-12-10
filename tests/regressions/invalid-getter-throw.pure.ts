@@ -1,0 +1,1 @@
+export const o = { get f(): number { throw 1 } };

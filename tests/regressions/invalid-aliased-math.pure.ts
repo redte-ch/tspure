@@ -1,0 +1,1 @@
+const m = Math; export const f = (): number => m.random();

@@ -1,0 +1,1 @@
+const {keys} = Object; const {isArray} = Array; export const f = (x: {}) => keys(x).map(k => isArray(k));

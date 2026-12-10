@@ -1,0 +1,1 @@
+export const o = { f(): number { for (const x of []) {} return 1 } };

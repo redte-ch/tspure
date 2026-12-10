@@ -22,7 +22,9 @@ pub fn parse_command(args: &[String]) -> Command {
         None | Some("--help" | "-h") => Command::ShowHelp,
         Some("check") => args
             .get(1)
-            .map_or(Command::Unrecognised, |file| Command::Check { file: file.clone() }),
+            .map_or(Command::Unrecognised, |file| Command::Check {
+                file: file.clone(),
+            }),
         Some(_) => Command::Unrecognised,
     }
 }

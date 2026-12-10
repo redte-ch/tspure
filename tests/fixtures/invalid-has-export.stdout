@@ -1,0 +1,3 @@
+✗ Invalid .pure.ts file:
+
+  Line 7: 'export default' is not allowed. Use named exports: export { x }.

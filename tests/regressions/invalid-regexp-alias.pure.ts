@@ -1,0 +1,1 @@
+export const f = (r: RegExp) => { const {test: match} = r; return match("a") };

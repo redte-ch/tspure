@@ -1,0 +1,3 @@
+✗ Type errors found:
+
+  Line 1: Function infers return type 'any'. Functions must return a concrete data type. [PURETS]

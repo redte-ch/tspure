@@ -1,0 +1,3 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: Generator functions are not allowed in .pure.ts files.

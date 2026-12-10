@@ -1,0 +1,1 @@
+export const f = (v: DataView): number => { const ignored = v.setInt8(0, 1); return 1 };
