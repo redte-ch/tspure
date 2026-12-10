@@ -7,6 +7,7 @@ license = "MIT"
 repository = "https://github.com/redte-ch/tspure"
 
 [dependencies]
+ignore = "0.4.35"
 oxc_allocator = "0.162"
 oxc_ast = "0.162"
 oxc_ast_visit = "0.162"
@@ -17,3 +18,4 @@ oxc_syntax = "0.162"
 [dev-dependencies]
 assert_cmd = "2.2"
 predicates = "3"
+tempfile = "3.27.0"

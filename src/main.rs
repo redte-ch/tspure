@@ -1,7 +1,8 @@
 use std::process::ExitCode;
 
+use ignore::WalkBuilder;
 use tspure::core::command::{Command, HELP, parse_command};
-use tspure::core::report::{Verdict, render, verdict};
+use tspure::core::report::{FileReport, render};
 use tspure::core::subset::find_violations;
 
 fn main() -> ExitCode {
@@ -11,22 +12,49 @@ fn main() -> ExitCode {
             println!("{HELP}");
             ExitCode::SUCCESS
         }
-        Command::Check { file } => check(&file),
+        Command::CheckFile { file } => check(&[file]),
+        Command::CheckProject => check(&pure_files()),
     }
 }
 
-fn check(file: &str) -> ExitCode {
-    let source = match std::fs::read_to_string(file) {
-        Ok(source) => source,
-        Err(error) => {
-            eprintln!("{file}: {error}");
-            return ExitCode::FAILURE;
-        }
-    };
-    let outcome = verdict(find_violations(&source));
-    print!("{}", render(&outcome));
-    match outcome {
-        Verdict::Accepted => ExitCode::SUCCESS,
-        Verdict::InvalidSubset(_) => ExitCode::FAILURE,
+fn pure_files() -> Vec<String> {
+    let mut files: Vec<String> = WalkBuilder::new(".")
+        .build()
+        .filter_map(Result::ok)
+        .filter(|entry| entry.file_type().is_some_and(|it| it.is_file()))
+        .map(|entry| entry.path().to_string_lossy().into_owned())
+        .filter(|path| path.ends_with(".pure.ts"))
+        .map(|path| path.strip_prefix("./").map_or(path.clone(), str::to_string))
+        .collect();
+    files.sort();
+    files
+}
+
+fn check(files: &[String]) -> ExitCode {
+    let (reports, unreadable): (Vec<_>, Vec<_>) = files
+        .iter()
+        .map(|file| report(file))
+        .partition(Result::is_ok);
+    let reports: Vec<FileReport> = reports.into_iter().filter_map(Result::ok).collect();
+    unreadable
+        .into_iter()
+        .filter_map(Result::err)
+        .for_each(|error| eprintln!("{error}"));
+    let unreadable = reports.len() < files.len();
+    if !(unreadable && reports.is_empty()) {
+        print!("{}", render(&reports));
     }
+    if unreadable || reports.iter().any(FileReport::failed) {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+fn report(file: &str) -> Result<FileReport, String> {
+    let source = std::fs::read_to_string(file).map_err(|error| format!("{file}: {error}"))?;
+    Ok(FileReport {
+        path: file.to_string(),
+        violations: find_violations(&source),
+    })
 }

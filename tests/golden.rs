@@ -8,16 +8,38 @@ fn assert_matches_upstream(dir: &str, name: &str) {
         .join("tests")
         .join(dir);
     let source = base.join(format!("{name}.pure.ts"));
-    let expected = fs::read_to_string(base.join(format!("{name}.stdout")))
+    let upstream = fs::read_to_string(base.join(format!("{name}.stdout")))
         .unwrap()
         .replace(" \u{2014} ", ": ");
-    let code = if expected.starts_with('✓') { 0 } else { 1 };
-    Command::cargo_bin("tspure")
+    let expected = upstream_violations(&upstream);
+    let output = Command::cargo_bin("tspure")
         .unwrap()
         .arg(source)
-        .assert()
-        .code(code)
-        .stdout(expected);
+        .output()
+        .unwrap();
+    let code = if expected.is_empty() { 0 } else { 1 };
+    assert_eq!(output.status.code(), Some(code));
+    assert_eq!(
+        violations(&String::from_utf8(output.stdout).unwrap()),
+        expected
+    );
+}
+
+fn upstream_violations(stdout: &str) -> Vec<(usize, String)> {
+    stdout
+        .lines()
+        .filter_map(|line| line.strip_prefix("  Line "))
+        .filter_map(|rest| rest.split_once(": "))
+        .map(|(line, message)| (line.parse().unwrap(), message.to_string()))
+        .collect()
+}
+
+fn violations(stdout: &str) -> Vec<(usize, String)> {
+    stdout
+        .lines()
+        .filter_map(|line| line.trim_start().split_once("  "))
+        .filter_map(|(line, message)| Some((line.parse().ok()?, message.to_string())))
+        .collect()
 }
 
 macro_rules! golden {

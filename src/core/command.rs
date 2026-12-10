@@ -1,22 +1,27 @@
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
     ShowHelp,
-    Check { file: String },
+    CheckProject,
+    CheckFile { file: String },
 }
 
 pub const HELP: &str = "tspure: TypeScript subset for pure typed data
 
 Usage:
-  tspure <file.pure.ts> [-- <tsc flags>]   Type-check a .pure.ts file
+  tspure [-- <tsc flags>]                  Check every **/*.pure.ts under the current directory
+  tspure <file.pure.ts> [-- <tsc flags>]   Check one .pure.ts file
 
 Examples:
+  tspure
   tspure data.pure.ts
-  tspure data.pure.ts -- --noUnusedLocals";
+  tspure -- --noUnusedLocals";
 
 pub fn parse_command(args: &[String]) -> Command {
-    match args.first().map(String::as_str) {
-        None | Some("--help" | "-h") => Command::ShowHelp,
-        Some(file) => Command::Check {
+    let positional = args.iter().take_while(|it| *it != "--");
+    match positional.map(String::as_str).next() {
+        None => Command::CheckProject,
+        Some("--help" | "-h") => Command::ShowHelp,
+        Some(file) => Command::CheckFile {
             file: file.to_string(),
         },
     }

@@ -1,23 +1,23 @@
+use std::fs;
+
 use assert_cmd::Command;
 use predicates::str::contains;
+use tempfile::TempDir;
 
 const HELP: &str = "tspure: TypeScript subset for pure typed data
 
 Usage:
-  tspure <file.pure.ts> [-- <tsc flags>]   Type-check a .pure.ts file
+  tspure [-- <tsc flags>]                  Check every **/*.pure.ts under the current directory
+  tspure <file.pure.ts> [-- <tsc flags>]   Check one .pure.ts file
 
 Examples:
+  tspure
   tspure data.pure.ts
-  tspure data.pure.ts -- --noUnusedLocals
+  tspure -- --noUnusedLocals
 ";
 
 fn tspure() -> Command {
     Command::cargo_bin("tspure").unwrap()
-}
-
-#[test]
-fn prints_usage_without_arguments() {
-    tspure().assert().success().stdout(HELP);
 }
 
 #[test]
@@ -38,4 +38,100 @@ fn reports_an_unreadable_file_and_fails() {
         .code(1)
         .stdout("")
         .stderr(contains("missing.pure.ts"));
+}
+
+fn project(files: &[(&str, &str)]) -> TempDir {
+    let root = tempfile::tempdir().unwrap();
+    for (path, source) in files {
+        let file = root.path().join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, source).unwrap();
+    }
+    root
+}
+
+#[test]
+fn lists_violations_of_a_failing_file_under_its_path() {
+    let root = project(&[("bad.pure.ts", "const a: number = 1\nlet b = 2\nvar c = 3\n")]);
+    tspure()
+        .current_dir(root.path())
+        .arg("bad.pure.ts")
+        .assert()
+        .code(1)
+        .stdout(
+            "bad.pure.ts
+   2  'let' is not allowed. Use 'const' for all declarations.
+   3  'var' is not allowed. Use 'const' for all declarations.
+
+1 of 1 file failed   2 violations
+",
+        );
+}
+
+#[test]
+fn summarises_a_passing_file() {
+    let root = project(&[("good.pure.ts", "export const a: number = 1\n")]);
+    tspure()
+        .current_dir(root.path())
+        .arg("good.pure.ts")
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}
+
+#[test]
+fn checks_every_pure_file_under_the_current_directory() {
+    let root = project(&[
+        ("a.pure.ts", "export const a: number = 1\n"),
+        ("src/b.pure.ts", "let b = 2\n"),
+        ("src/c.ts", "let c = 3\n"),
+        (
+            "src/deep/d.pure.ts",
+            "export const d: number = 4\nclass D {}\n",
+        ),
+    ]);
+    tspure().current_dir(root.path()).assert().code(1).stdout(
+        "src/b.pure.ts
+   1  'let' is not allowed. Use 'const' for all declarations.
+
+src/deep/d.pure.ts
+   2  'class' is not allowed in .pure.ts files.
+
+2 of 3 files failed   2 violations
+",
+    );
+}
+
+#[test]
+fn passes_when_every_pure_file_passes() {
+    let root = project(&[
+        ("a.pure.ts", "export const a: number = 1\n"),
+        ("lib/b.pure.ts", "export const b: number = 2\n"),
+    ]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("2 files checked   all pure\n");
+}
+
+#[test]
+fn passes_when_there_is_no_pure_file() {
+    let root = project(&[("index.ts", "let x = 1\n")]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("0 files checked\n");
+}
+
+#[test]
+fn checks_the_project_when_only_tsc_flags_are_given() {
+    let root = project(&[("a.pure.ts", "export const a: number = 1\n")]);
+    tspure()
+        .current_dir(root.path())
+        .args(["--", "--noUnusedLocals"])
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
 }
