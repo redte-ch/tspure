@@ -1,0 +1,3 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: 'super' is not allowed in .pure.ts files.

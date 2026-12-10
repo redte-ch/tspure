@@ -8,7 +8,9 @@ fn assert_matches_upstream(dir: &str, name: &str) {
         .join("tests")
         .join(dir);
     let source = base.join(format!("{name}.pure.ts"));
-    let expected = fs::read_to_string(base.join(format!("{name}.stdout"))).unwrap();
+    let expected = fs::read_to_string(base.join(format!("{name}.stdout")))
+        .unwrap()
+        .replace(" \u{2014} ", ": ");
     let code = if expected.starts_with('✓') { 0 } else { 1 };
     Command::cargo_bin("tspure")
         .unwrap()
@@ -54,8 +56,24 @@ mod fixtures {
         rejects_void_return => "invalid-void-return",
         rejects_any_return => "invalid-any-return",
         rejects_async_arrow => "invalid-async-arrow",
+        rejects_this => "invalid-has-this",
+        rejects_this_in_function => "invalid-has-function",
+        rejects_io_global => "invalid-has-io",
+        rejects_type_assertion => "invalid-type-assertion",
+        rejects_assignment => "invalid-assignment",
+        rejects_assignment_in_nested_callback => "invalid-nested-impure-callback",
+        rejects_date => "invalid-date",
+        rejects_eval => "invalid-eval",
+        rejects_new_expression => "invalid-new-expression",
+        rejects_control_flow_with_impure_bodies => "invalid-has-control-flow",
         accepts_arrow_functions => "valid-arrow-functions",
         accepts_function_declarations => "valid-function-decl",
+        accepts_pure_updates => "valid-pure-updates",
+        accepts_unions => "valid-unions",
+        accepts_optional_fields => "valid-optional",
+        accepts_nested_arrays => "valid-nested-arrays",
+        accepts_generics => "valid-generics",
+        accepts_narrowed_json_parse => "valid-json-parse-narrowed",
     }
 }
 
@@ -84,6 +102,37 @@ mod extra {
         checks_switch_cases_in_function => "switch-in-function",
         checks_both_branches_in_function => "if-else-in-function",
         reports_using_in_function_as_var => "using-in-function",
+        rejects_every_banned_global => "every-banned-global",
+        rejects_globals_in_type_positions => "global-in-type-position",
+        rejects_globals_as_method_names => "global-as-property-name",
+        rejects_global_in_shorthand_property => "global-shorthand-property",
+        ignores_global_in_export_alias => "global-in-export-specifier",
+        rejects_global_as_tuple_label => "global-as-tuple-label",
+        ignores_global_in_qualified_type_name => "global-qualified-type-name",
+        rejects_global_as_statement_label => "global-as-label",
+        ignores_global_as_binding_name => "global-as-parameter-and-type-parameter",
+        rejects_super => "super-in-method",
+        rejects_as_const => "as-const",
+        rejects_angle_bracket_assertion => "angle-bracket-assertion",
+        accepts_satisfies => "satisfies-is-allowed",
+        rejects_compound_assignments => "compound-assignments",
+        rejects_update_expressions => "update-expressions",
+        rejects_delete => "delete-expression",
+        rejects_await_and_yield => "await-and-yield",
+        rejects_class_expression => "class-expression",
+        rejects_destructuring_assignment => "destructuring-assignment",
+        checks_function_in_default_parameter => "function-in-default-parameter",
+        rejects_globals_as_class_member_names => "class-member-names",
+        rejects_globals_as_declaration_names => "global-as-declaration-names",
+        rejects_globals_as_function_and_class_expression_names => "global-as-function-expression-name",
+        rejects_globals_as_default_and_namespace_import_names => "global-as-import-names",
+        ignores_global_as_function_declaration_name => "global-as-function-declaration-name",
+        ignores_global_as_type_alias_name => "global-as-type-alias-and-catch",
+        ignores_globals_in_object_binding_keys => "global-in-object-binding-key",
+        rejects_only_computed_global_keys => "global-as-string-and-computed-keys",
+        ignores_global_as_export_specifier_local => "global-as-export-specifier-local",
+        rejects_global_as_label_once_per_line => "global-as-statement-label-and-break",
+        reports_method_before_its_computed_key => "global-as-computed-method-key-order",
         rejects_top_level_expression_statements => "expression-statements",
         accepts_empty_block_and_statement => "empty-block-and-statement",
     }

@@ -1,0 +1,7 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: 'async' is not allowed. .pure.ts functions must be synchronous and pure.
+  Line 1: Generator functions are not allowed in .pure.ts files.
+  Line 2: Expression statements are not allowed inside functions. A statement whose result is discarded can only be a side effect.
+  Line 2: 'yield' is not allowed in .pure.ts files.
+  Line 2: 'await' is not allowed. .pure.ts functions must be synchronous.

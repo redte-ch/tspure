@@ -4,7 +4,7 @@ use oxc_ast::ast::{
 };
 use oxc_span::GetSpan;
 
-use super::{LineIndex, Violation, mutable_binding_message};
+use super::{CLASS, LineIndex, Violation, mutable_binding_message};
 
 const EXPRESSION_STATEMENT: &str = "Expression statements are not allowed. Only type declarations and const assignments are permitted.";
 
@@ -27,7 +27,6 @@ const DECLARE: &str = "'declare' is not allowed in .pure.ts files.";
 const EXPORT_ASSIGNMENT: &str = "'export default' is not allowed. Use named exports: export { x }.";
 
 const EXPORT_DEFAULT: &str = "'export default' is not allowed. Use named exports.";
-const CLASS: &str = "'class' is not allowed in .pure.ts files.";
 const INTERFACE: &str = "'interface' is not allowed. Use 'type' instead.";
 
 fn statement_messages(statement: &Statement) -> Vec<String> {

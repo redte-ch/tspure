@@ -1,0 +1,33 @@
+✗ Invalid .pure.ts file:
+
+  Line 2: 'console' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 3: 'fetch' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 4: 'require' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 5: 'process' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 6: 'window' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 7: 'document' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 8: 'setTimeout' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 9: 'setInterval' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 10: 'clearTimeout' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 11: 'clearInterval' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 12: 'XMLHttpRequest' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 13: 'WebSocket' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 14: 'alert' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 15: 'prompt' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 16: 'confirm' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 17: 'localStorage' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 18: 'sessionStorage' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 19: 'indexedDB' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 20: 'Date' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 21: 'crypto' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 22: 'performance' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 23: 'navigator' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 24: 'location' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 25: 'history' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 26: 'globalThis' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 27: 'queueMicrotask' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 28: 'requestAnimationFrame' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 29: 'eval' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 30: 'Function' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 31: 'Reflect' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 32: 'Proxy' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.

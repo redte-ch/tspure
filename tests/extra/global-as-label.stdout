@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: Only 'const', 'return', 'if' and 'switch' are allowed inside a .pure.ts function body.
+  Line 1: 'Date' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.

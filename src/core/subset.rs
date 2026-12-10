@@ -3,6 +3,8 @@ use oxc_ast::ast::VariableDeclarationKind;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
 
+const CLASS: &str = "'class' is not allowed in .pure.ts files.";
+
 mod scan;
 mod top_level;
 

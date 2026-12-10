@@ -1,0 +1,3 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: Return type 'void' is not allowed. Functions must return a concrete data type.

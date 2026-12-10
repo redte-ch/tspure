@@ -1,0 +1,5 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: 'class' is not allowed in .pure.ts files.
+  Line 1: 'fetch' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 1: 'console' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.

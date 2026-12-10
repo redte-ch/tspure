@@ -1,0 +1,4 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: Return type 'void' is not allowed. Functions must return a concrete data type.
+  Line 1: 'console' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.

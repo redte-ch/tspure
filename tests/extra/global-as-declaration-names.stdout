@@ -1,0 +1,11 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: 'class' is not allowed in .pure.ts files.
+  Line 1: 'Date' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 2: 'interface' is not allowed. Use 'type' instead.
+  Line 2: 'fetch' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 3: 'enum' is not allowed. Use union types instead: type Status = 'active' | 'inactive'
+  Line 3: 'console' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 3: 'Date' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+  Line 4: 'namespace'/'module' is not allowed in .pure.ts files.
+  Line 4: 'window' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.

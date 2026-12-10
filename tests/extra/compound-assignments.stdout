@@ -1,0 +1,3 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: Assignment is not allowed. .pure.ts values are immutable — build a new value instead.

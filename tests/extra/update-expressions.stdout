@@ -1,0 +1,3 @@
+✗ Invalid .pure.ts file:
+
+  Line 1: '++' / '--' are not allowed. .pure.ts values are immutable.
