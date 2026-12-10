@@ -84,7 +84,7 @@ function diagnosticsOf(sourceFile) {
 
 const PURE_LIBRARY_MEMBERS = new Map(
   Object.entries({
-    Math: "abs acos acosh asin asinh atan atanh atan2 ceil cbrt exp expm1 floor fround hypot imul log log1p log2 log10 max min pow round sign sin sinh sqrt tan tanh trunc clz32",
+    Math: "abs acos acosh asin asinh atan atanh atan2 ceil cbrt cos cosh exp expm1 floor fround hypot imul log log1p log2 log10 max min pow round sign sin sinh sqrt tan tanh trunc clz32",
     ObjectConstructor: "is keys values entries fromEntries hasOwn",
     ArrayConstructor: "isArray of",
     Array: "at concat every filter find findIndex findLast findLastIndex flat flatMap includes indexOf join lastIndexOf map reduce reduceRight slice some toReversed toSorted toSpliced with",

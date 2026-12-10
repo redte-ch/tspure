@@ -498,3 +498,16 @@ fn resolves_extensionless_pure_imports() {
         .success()
         .stdout("2 files checked   all pure\n");
 }
+
+#[test]
+fn accepts_cosine_like_sine() {
+    let root = project(&[(
+        "trig.pure.ts",
+        "export const f = (x: number): number => Math.sin(x) + Math.cos(x) + Math.cosh(x)\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}
