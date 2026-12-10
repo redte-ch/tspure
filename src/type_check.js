@@ -18,6 +18,10 @@ if (!ts) {
   emit({ missing: "typescript" });
   process.exit(0);
 }
+if (typeof ts.createProgram !== "function") {
+  emit({ unsupported: String(ts.version) });
+  process.exit(0);
+}
 
 const OVERRIDES = path.resolve("/__tspure__/purets-overrides.d.ts");
 const OVERRIDES_TEXT = `interface JSON {

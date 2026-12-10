@@ -14,6 +14,9 @@ enum Line {
     Missing {
         missing: String,
     },
+    Unsupported {
+        unsupported: String,
+    },
     File {
         index: usize,
         errors: Vec<Diagnostic>,
@@ -55,6 +58,11 @@ pub fn type_check(
         match serde_json::from_str(&line) {
             Ok(Line::File { index, errors }) => {
                 on_file(index, errors.into_iter().map(violation).collect())
+            }
+            Ok(Line::Unsupported { unsupported }) => {
+                return Err(format!(
+                    "tspure: typescript {unsupported} has no compiler API. tspure needs TypeScript 5: npm install --save-dev typescript@5"
+                ));
             }
             Ok(Line::Missing { missing }) => {
                 return Err(format!(

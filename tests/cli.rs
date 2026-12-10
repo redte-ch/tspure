@@ -218,3 +218,27 @@ fn passes_tsc_flags_after_the_double_dash() {
 ",
         );
 }
+
+#[test]
+fn explains_that_a_typescript_without_compiler_api_is_unsupported() {
+    let root = project(&[
+        ("a.pure.ts", "export const a: number = 1\n"),
+        (
+            "node_modules/typescript/package.json",
+            "{\"name\": \"typescript\", \"version\": \"7.0.2\", \"main\": \"index.js\"}\n",
+        ),
+        (
+            "node_modules/typescript/index.js",
+            "module.exports = { version: \"7.0.2\", versionMajorMinor: \"7.0\" }\n",
+        ),
+    ]);
+    tspure()
+        .current_dir(root.path())
+        .env_remove("NODE_PATH")
+        .assert()
+        .code(1)
+        .stdout("")
+        .stderr(contains(
+            "tspure: typescript 7.0.2 has no compiler API. tspure needs TypeScript 5: npm install --save-dev typescript@5",
+        ));
+}

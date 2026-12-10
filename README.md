@@ -34,14 +34,14 @@ ordinary TypeScript.
 
 ## Install
 
-tspure needs **Node.js** and the **`typescript`** package in your project
-(`npm install --save-dev typescript`): it drives the real TypeScript compiler
-for type errors.
+tspure needs **Node.js** and **TypeScript 5** in your project
+(`npm install --save-dev typescript@5`): it drives the TypeScript compiler API
+for type errors, and TypeScript 7 no longer ships that API.
 
 npm, alongside the compiler it drives:
 
 ```sh
-npm install --save-dev tspure typescript
+npm install --save-dev tspure typescript@5
 npx tspure
 ```
 
@@ -70,7 +70,7 @@ tspure -- --noUnusedLocals    # extra tsc flags, after a double dash
 - Skips `node_modules`, `target`, hidden paths and anything in `.gitignore`.
 - Lists only failing files, then one summary line.
 - Exits `0` when every file is pure, `1` otherwise, and `1` with an
-  explanation when Node.js or `typescript` is missing.
+  explanation when Node.js or TypeScript 5 is missing.
 - Colours with the [Nord](https://www.nordtheme.com) palette on a terminal.
   Set `NO_COLOR` to turn colour off. Piped output is always plain.
 
