@@ -330,3 +330,60 @@ fn accepts_type_only_imports_from_any_package() {
 fn prints_usage_and_fails_when_allow_has_no_package() {
     tspure().arg("--allow").assert().code(1).stdout(HELP);
 }
+
+#[test]
+fn resolves_path_aliases_from_the_project_tsconfig() {
+    let root = project(&[
+        (
+            "tsconfig.json",
+            "{\"compilerOptions\": {\"paths\": {\"~/*\": [\"./src/*\"]}}}\n",
+        ),
+        ("src/domain/one.pure.ts", "export const one: number = 1\n"),
+        (
+            "src/domain/two.pure.ts",
+            "import { one } from \"~/domain/one.pure.ts\"\n\nexport const two: number = one + 1\n",
+        ),
+    ]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("2 files checked   all pure\n");
+}
+
+#[test]
+fn resolves_path_aliases_inherited_through_extends() {
+    let root = project(&[
+        (
+            "tsconfig.base.json",
+            "{\"compilerOptions\": {\"baseUrl\": \".\", \"paths\": {\"~/*\": [\"src/*\"]}}}\n",
+        ),
+        ("tsconfig.json", "{\"extends\": \"./tsconfig.base.json\"}\n"),
+        ("src/one.pure.ts", "export const one: number = 1\n"),
+        (
+            "src/two.pure.ts",
+            "import { one } from \"~/one.pure.ts\"\n\nexport const two: number = one + 1\n",
+        ),
+    ]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("2 files checked   all pure\n");
+}
+
+#[test]
+fn keeps_its_own_strictness_whatever_the_project_tsconfig_says() {
+    let root = project(&[
+        (
+            "tsconfig.json",
+            "{\"compilerOptions\": {\"strict\": false, \"noImplicitAny\": false}}\n",
+        ),
+        ("a.pure.ts", "export const f = (x): number => 1\n"),
+    ]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .code(1)
+        .stdout(contains("[TS7006]"));
+}

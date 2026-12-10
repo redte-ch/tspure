@@ -29,7 +29,18 @@ const OVERRIDES_TEXT = `interface JSON {
 }
 `;
 
+function projectResolution() {
+  const configPath = ts.findConfigFile(process.cwd(), ts.sys.fileExists, "tsconfig.json");
+  if (!configPath) return {};
+  const read = ts.readConfigFile(configPath, ts.sys.readFile);
+  if (read.error) return {};
+  const { options } = ts.parseJsonConfigFileContent(read.config, ts.sys, path.dirname(configPath));
+  const resolution = { baseUrl: options.baseUrl, paths: options.paths, pathsBasePath: options.pathsBasePath };
+  return Object.fromEntries(Object.entries(resolution).filter(([, value]) => value !== undefined));
+}
+
 const options = {
+  ...projectResolution(),
   strict: true,
   noEmit: true,
   target: ts.ScriptTarget.ES2023,

@@ -75,6 +75,9 @@ package and its subpaths, so `--allow fp-ts` covers `fp-ts/function` but not
 compile time.
 
 - Skips `node_modules`, `target`, hidden paths and anything in `.gitignore`.
+- Reads `baseUrl` and `paths` from the nearest `tsconfig.json`, following
+  `extends`, so aliases such as `~/` resolve. Nothing else is taken from it:
+  tspure's strict settings always apply.
 - Lists only failing files, then one summary line.
 - Exits `0` when every file is pure, `1` otherwise, and `1` with an
   explanation when Node.js or TypeScript 5 is missing.
