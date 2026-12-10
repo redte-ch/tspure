@@ -1,5 +1,5 @@
 use std::io::IsTerminal;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use ignore::WalkBuilder;
@@ -34,9 +34,8 @@ fn pure_files() -> Vec<String> {
         .build()
         .filter_map(Result::ok)
         .filter(|entry| entry.file_type().is_some_and(|it| it.is_file()))
-        .map(|entry| entry.path().to_string_lossy().into_owned())
+        .map(|entry| display_path(entry.path()))
         .filter(|path| path.ends_with(".pure.ts"))
-        .map(|path| path.strip_prefix("./").map_or(path.clone(), str::to_string))
         .collect();
     files.sort();
     files
@@ -73,6 +72,15 @@ impl Progress {
             eprint!("\r\x1b[2K");
         }
     }
+}
+
+fn display_path(path: &Path) -> String {
+    path.strip_prefix(".")
+        .unwrap_or(path)
+        .components()
+        .map(|it| it.as_os_str().to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 fn check(files: &[String], tsc_flags: &[TscFlag]) -> ExitCode {
