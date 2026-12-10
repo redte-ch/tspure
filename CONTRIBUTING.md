@@ -79,6 +79,8 @@ a golden:
 - A private `declare const S: unique symbol`, and a cast to a brand keyed by
   such a symbol in the same file, are accepted: the smart constructor pattern.
 - `import type` is accepted from any package: it is erased at compile time.
+- A banned name such as `location` is only rejected when it reaches the
+  global: a parameter or local binding with that name is accepted.
 - `--allow <package>` and `tsconfig.json` path aliases do not exist upstream.
 
 ## Working test first

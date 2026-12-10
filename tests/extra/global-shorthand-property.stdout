@@ -1,4 +1,0 @@
-✗ Invalid .pure.ts file:
-
-  Line 2: 'console' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
-  Line 3: 'let' is not allowed. Use 'const' for all declarations.

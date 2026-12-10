@@ -1,6 +1,7 @@
 use oxc_allocator::Allocator;
 use oxc_ast::ast::VariableDeclarationKind;
 use oxc_parser::Parser;
+use oxc_semantic::SemanticBuilder;
 use oxc_span::SourceType;
 
 const CLASS: &str = "'class' is not allowed in .pure.ts files.";
@@ -39,7 +40,12 @@ pub fn find_violations(source: &str, allowed: &AllowedPackages) -> Vec<Violation
     let program = &parsed.program;
     let found = top_level::violations(program, &lines, allowed)
         .into_iter()
-        .chain(scan::violations(program, source, &lines));
+        .chain(scan::violations(
+            program,
+            source,
+            &lines,
+            SemanticBuilder::new().build(program).semantic.scoping(),
+        ));
     in_line_order(distinct(found))
 }
 

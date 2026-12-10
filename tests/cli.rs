@@ -511,3 +511,42 @@ fn accepts_cosine_like_sine() {
         .success()
         .stdout("1 file checked   all pure\n");
 }
+
+#[test]
+fn accepts_local_bindings_named_like_banned_globals() {
+    let root = project(&[(
+        "place.pure.ts",
+        "export type Place = { city: string }\n\nexport const city = (location: Place): string => location.city\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}
+
+#[test]
+fn still_rejects_the_global_when_nothing_local_shadows_it() {
+    let root = project(&[(
+        "place.pure.ts",
+        "export const here = (): string => location.href\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .code(1)
+        .stdout(contains("'location' is not allowed."));
+}
+
+#[test]
+fn accepts_a_shorthand_property_bound_locally() {
+    let root = project(&[(
+        "log.pure.ts",
+        "const console = 1\n\nexport const o = { console }\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}

@@ -13,6 +13,7 @@ use oxc_ast::ast::{
     UpdateExpression, YieldExpression,
 };
 use oxc_ast_visit::{Visit, walk};
+use oxc_semantic::Scoping;
 use oxc_span::GetSpan;
 use oxc_syntax::operator::UnaryOperator;
 use oxc_syntax::scope::ScopeFlags;
@@ -24,10 +25,12 @@ pub(super) fn violations(
     program: &oxc_ast::ast::Program,
     source: &str,
     lines: &LineIndex,
+    scoping: &Scoping,
 ) -> Vec<Violation> {
     let mut scan = Scan {
         source,
         lines,
+        scoping,
         brands: brands(program),
         function_start: None,
         found: Vec::new(),
@@ -105,6 +108,7 @@ const BODY_STATEMENT: &str =
 const DISCARDED_EXPRESSION: &str = "Expression statements are not allowed inside functions. A statement whose result is discarded can only be a side effect.";
 
 struct Scan<'l> {
+    scoping: &'l Scoping,
     brands: HashSet<String>,
     source: &'l str,
     lines: &'l LineIndex,
@@ -305,7 +309,14 @@ impl<'a> Visit<'a> for Scan<'_> {
     }
 
     fn visit_identifier_reference(&mut self, it: &IdentifierReference<'a>) {
-        self.check_name(it.name.as_str(), it.span.start);
+        let local = self
+            .scoping
+            .get_reference(it.reference_id())
+            .symbol_id()
+            .is_some();
+        if !local {
+            self.check_name(it.name.as_str(), it.span.start);
+        }
     }
 
     fn visit_label_identifier(&mut self, it: &LabelIdentifier<'a>) {
