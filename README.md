@@ -1,0 +1,177 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img alt="tspure" src="assets/logo-light.svg" height="88">
+</picture>
+
+**Pure islands in TypeScript. Checked in Rust.**
+
+[![CI](https://github.com/redte-ch/tspure/actions/workflows/ci.yml/badge.svg)](https://github.com/redte-ch/tspure/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-5E81AC)](LICENSE)
+
+tspure checks that your `.pure.ts` files stay inside a pure subset of
+TypeScript: no IO, no mutation, no hidden state, no randomness, and a concrete
+return type on every function. Then it type-checks them with `tsc` at its
+strictest.
+
+```
+$ tspure
+src/domain/pricing.pure.ts
+   4  'let' is not allowed. Use 'const' for all declarations.
+   8  'Date' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
+
+src/utils/format.pure.ts
+   2  'Math.random' is not allowed. .pure.ts functions must be deterministic.
+
+2 of 3 files failed   3 violations
+```
+
+## Why
+
+Business rules deserve better than "be careful". Most TypeScript codebases mix
+decisions with effects: a pricing rule reads the clock, a validator mutates its
+input, a reducer calls `fetch`. Every such rule is harder to test, to reason
+about, to cache and to move.
+
+The cure is old and well proven: a **functional core**, an **imperative
+shell**. Keep the decisions pure, push the effects to the edge. TypeScript
+cannot enforce that boundary. tspure can, one file at a time, without a new
+language, a build step or a runtime.
+
+Name a file `*.pure.ts` and it becomes a pure island. Everything else stays
+ordinary TypeScript.
+
+## Install
+
+tspure needs **Node.js** and the **`typescript`** package in your project
+(`npm install --save-dev typescript`): it drives the real TypeScript compiler
+for type errors.
+
+From source, today:
+
+```sh
+cargo install --git https://github.com/redte-ch/tspure
+```
+
+npm (`npx tspure`), Homebrew, crates.io and a shell installer arrive with the
+first release.
+
+## Use
+
+```sh
+tspure                        # every **/*.pure.ts under the current directory
+tspure src/rules.pure.ts      # one file
+tspure -- --noUnusedLocals    # extra tsc flags, after a double dash
+```
+
+- Skips `node_modules`, `target`, hidden paths and anything in `.gitignore`.
+- Lists only failing files, then one summary line.
+- Exits `0` when every file is pure, `1` otherwise, and `1` with an
+  explanation when Node.js or `typescript` is missing.
+- Colours with the [Nord](https://www.nordtheme.com) palette on a terminal.
+  Set `NO_COLOR` to turn colour off. Piped output is always plain.
+
+## The rules
+
+### Allowed
+
+```ts
+type User = { name: string; age: number }
+type Status = "active" | "inactive"
+
+const alice: User = { name: "Alice", age: 30 }
+
+function greet(user: User): string {
+  return "Hello " + user.name
+}
+const adults = (users: User[]): User[] => users.filter((u) => u.age >= 18)
+
+import { Order } from "./orders.pure.ts"
+export { greet, adults }
+```
+
+Inside a function body: `const`, `return`, `if` and `switch`. That is enough.
+
+### Rejected
+
+| Construct | Why |
+|---|---|
+| `class`, `new`, `this`, `super` | Encapsulated, mutable state |
+| `interface` | Use `type` |
+| `enum` | Use a union of literals |
+| `let`, `var`, `x = y`, `x += y`, `x++`, `delete x.k` | Mutation |
+| `.push()`, `.sort()`, `.splice()`, `.set()` and other in-place methods | Mutation: use `[...xs, x]`, `xs.toSorted()` |
+| `Object.assign`, `Object.freeze` and other argument mutators | Mutation: use object spread |
+| `console`, `fetch`, `process`, `window`, `localStorage` | IO |
+| `Date`, `Math.random`, `crypto`, `performance` | Nondeterminism |
+| `eval`, `Function`, `Reflect`, `Proxy`, `globalThis`, `constructor`, `__proto__` | Escape hatches |
+| `async`, `await`, `yield`, generators, `Promise` return types | Effects |
+| Loops, `throw`, `try`, discarded expressions | Mutation, partiality, side effects |
+| `as` and `<T>` assertions | Lies to the type checker: narrow instead |
+| `import` from anything but `.pure.ts`, default imports, `export default` | Breaks the island |
+| Return types `void`, `any`, `never`, `unknown`, even when inferred | A pure function returns data |
+| Standard-library calls outside a reviewed allowlist, even when aliased | Unknown effects |
+
+The allowlist covers what pure code needs: array `map`, `filter`, `reduce`,
+`toSorted`; deterministic `Math`; `Object.keys`, `entries`, `fromEntries`;
+string operations; `JSON.parse` (typed `unknown`) and `JSON.stringify`.
+
+## Pure islands in a real codebase
+
+```
+src/
+  api/
+    routes.ts              # ordinary TypeScript: HTTP, IO
+  domain/
+    pricing.pure.ts        # decisions
+    eligibility.pure.ts    # decisions
+  utils/
+    format.pure.ts         # pure helpers
+  index.ts                 # wires the islands to the world
+```
+
+Ordinary `.ts` files import from `.pure.ts` freely. The reverse is rejected.
+
+## How it works
+
+1. **Subset pass, in Rust.** [oxc](https://oxc.rs) parses every file and a
+   pure function walks the syntax tree against the rules above.
+2. **Type pass, in one `tsc` run.** Files that pass go to the TypeScript
+   compiler with `strict`, `noUncheckedIndexedAccess`,
+   `exactOptionalPropertyTypes`, `noImplicitReturns`,
+   `noFallthroughCasesInSwitch` and `noPropertyAccessFromIndexSignature`.
+3. **Provenance pass.** The same run follows every callable back to its
+   declaration and rejects standard-library operations outside the allowlist,
+   so `const m = Math; m.random()` fails too.
+
+## Limits
+
+tspure narrows what a file can do. It is not a proof of purity and not a
+security boundary.
+
+- It checks the files you give it, not the whole dependency graph.
+- It cannot prove termination, nor that callers pass pure callbacks or plain
+  data.
+- TypeScript types describe shapes, not effects: a value retyped by unchecked
+  code can still carry a getter or a proxy.
+
+## Contributing
+
+```sh
+npm ci        # the pinned TypeScript the tests compare against
+cargo test
+```
+
+Every rule is pinned by a test that compares tspure with the output of the
+original purets. Work test first, one behaviour at a time, and write commit
+messages as [Conventional Commits](https://www.conventionalcommits.org).
+
+## Credits
+
+tspure is a Rust port of [purets](https://github.com/choonkeat/purets) by Chew
+Choon Keat, whose rules, allowlist and test cases it reproduces. The logo uses
+[Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk) (SIL Open
+Font Licence).
+
+## Licence
+
+[MIT](LICENSE).
