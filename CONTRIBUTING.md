@@ -81,6 +81,9 @@ a golden:
 - `import type` is accepted from any package: it is erased at compile time.
 - A banned name such as `location` is only rejected when it reaches the
   global: a parameter or local binding with that name is accepted.
+- `RegExp.test` is accepted on a regex literal without `g` or `y`, in place
+  or through a `const` of the same file; `Math.cos` and `Math.cosh` are on
+  the allowlist.
 - `--allow <package>` and `tsconfig.json` path aliases do not exist upstream.
 
 ## Working test first

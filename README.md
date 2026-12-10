@@ -160,6 +160,9 @@ Inside a function body: `const`, `return`, `if` and `switch`. That is enough.
 The allowlist covers what pure code needs: array `map`, `filter`, `reduce`,
 `toSorted`; deterministic `Math`; `Object.keys`, `entries`, `fromEntries`;
 string operations; `JSON.parse` (typed `unknown`) and `JSON.stringify`.
+`RegExp.test` is accepted on a regex literal without the `g` or `y` flag,
+written in place or held in a `const` of the same file: such a regex keeps no
+state between calls.
 
 ### Branded types
 

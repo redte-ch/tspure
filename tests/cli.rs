@@ -550,3 +550,34 @@ fn accepts_a_shorthand_property_bound_locally() {
         .success()
         .stdout("1 file checked   all pure\n");
 }
+
+#[test]
+fn accepts_regexp_test_on_a_regex_without_global_or_sticky_flag() {
+    let root = project(&[(
+        "email.pure.ts",
+        "const DIGITS = /^[0-9]+$/\n\nexport const isDigits = (s: string): boolean => DIGITS.test(s)\nexport const hasAt = (s: string): boolean => /@/i.test(s)\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}
+
+#[test]
+fn still_rejects_regexp_test_on_a_global_or_sticky_regex() {
+    let root = project(&[(
+        "scan.pure.ts",
+        "const WORDS = /\\w+/y\n\nexport const f = (s: string): boolean => /a/g.test(s)\nexport const g = (s: string): boolean => WORDS.test(s)\n",
+    )]);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .code(1)
+        .stdout(contains(
+            "   3  Standard-library operation 'RegExp.test' is not allowed.",
+        ))
+        .stdout(contains(
+            "   4  Standard-library operation 'RegExp.test' is not allowed.",
+        ));
+}

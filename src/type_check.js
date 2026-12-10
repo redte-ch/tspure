@@ -122,6 +122,29 @@ function purityErrorsOf(sourceFile) {
       errors.push({ line, code: "PURETS", message });
     }
   }
+  function isStatelessRegexLiteral(node) {
+    if (!node || node.kind !== ts.SyntaxKind.RegularExpressionLiteral) return false;
+    const flags = node.text.slice(node.text.lastIndexOf("/") + 1);
+    return !flags.includes("g") && !flags.includes("y");
+  }
+  function hasStatelessRegexReceiver(node) {
+    if (ts.isIdentifier(node) && node.parent && ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) {
+      node = node.parent;
+    }
+    if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return false;
+    let receiver = node.expression;
+    while (ts.isParenthesizedExpression(receiver)) receiver = receiver.expression;
+    if (isStatelessRegexLiteral(receiver)) return true;
+    if (!ts.isIdentifier(receiver)) return false;
+    const declaration = checker.getSymbolAtLocation(receiver)?.valueDeclaration;
+    return Boolean(
+      declaration && ts.isVariableDeclaration(declaration) &&
+      declaration.getSourceFile() === sourceFile &&
+      ts.isVariableDeclarationList(declaration.parent) &&
+      (declaration.parent.flags & ts.NodeFlags.Const) &&
+      isStatelessRegexLiteral(declaration.initializer),
+    );
+  }
   function checkCallableType(node, type) {
     if (type.isUnionOrIntersection()) {
       for (const part of type.types) checkCallableType(node, part);
@@ -142,7 +165,8 @@ function purityErrorsOf(sourceFile) {
       const owner = declaration.parent?.name?.text;
       const name = declaration.name?.text;
       const allowed = PURE_LIBRARY_MEMBERS.get(owner)?.has(name) ||
-        (ts.isFunctionDeclaration(declaration) && PURE_LIBRARY_GLOBALS.has(name));
+        (ts.isFunctionDeclaration(declaration) && PURE_LIBRARY_GLOBALS.has(name)) ||
+        (owner === "RegExp" && name === "test" && hasStatelessRegexReceiver(node));
       if (!allowed) {
         report(node, `Standard-library operation '${owner ? owner + "." : ""}${name || "call"}' is not allowed. Only reviewed pure operations may be used.`);
       }
