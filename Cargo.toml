@@ -1,6 +1,6 @@
 [package]
 name = "tspure"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 description = "TypeScript minus minus: a pure subset of TypeScript for typed data and functions"
 license = "MIT"
