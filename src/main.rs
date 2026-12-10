@@ -12,10 +12,6 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Command::Check { file } => check(&file),
-        Command::Unrecognised => {
-            println!("{HELP}");
-            ExitCode::FAILURE
-        }
     }
 }
 

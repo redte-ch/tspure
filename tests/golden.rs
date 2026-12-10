@@ -14,7 +14,6 @@ fn assert_matches_upstream(dir: &str, name: &str) {
     let code = if expected.starts_with('✓') { 0 } else { 1 };
     Command::cargo_bin("tspure")
         .unwrap()
-        .arg("check")
         .arg(source)
         .assert()
         .code(code)
