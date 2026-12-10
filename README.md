@@ -6,6 +6,8 @@
 **Pure islands in TypeScript. Checked in Rust.**
 
 [![CI](https://github.com/redte-ch/tspure/actions/workflows/ci.yml/badge.svg)](https://github.com/redte-ch/tspure/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/tspure?color=5E81AC)](https://crates.io/crates/tspure)
+[![npm](https://img.shields.io/npm/v/tspure?color=5E81AC)](https://www.npmjs.com/package/tspure)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-5E81AC)](LICENSE)
 
 tspure checks that your `.pure.ts` files stay inside a pure subset of
@@ -36,14 +38,26 @@ tspure needs **Node.js** and the **`typescript`** package in your project
 (`npm install --save-dev typescript`): it drives the real TypeScript compiler
 for type errors.
 
-From source, today:
+npm, alongside the compiler it drives:
 
 ```sh
-cargo install --git https://github.com/redte-ch/tspure
+npm install --save-dev tspure typescript
+npx tspure
 ```
 
-npm (`npx tspure`), Homebrew, crates.io and a shell installer arrive with the
-first release.
+Homebrew, Cargo or a standalone binary:
+
+```sh
+brew install redte-ch/tap/tspure
+cargo install tspure
+curl -LsSf https://github.com/redte-ch/tspure/releases/latest/download/tspure-installer.sh | sh
+```
+
+On Windows, PowerShell:
+
+```powershell
+irm https://github.com/redte-ch/tspure/releases/latest/download/tspure-installer.ps1 | iex
+```
 
 ## Use
 
@@ -70,7 +84,7 @@ it on everything rather than on the changed files.
 ```yaml
 - uses: actions/setup-node@v7
 - run: npm ci
-- uses: redte-ch/tspure@main
+- uses: redte-ch/tspure@v0
 ```
 
 **[pre-commit](https://pre-commit.com)**, in `.pre-commit-config.yaml`:
@@ -78,7 +92,7 @@ it on everything rather than on the changed files.
 ```yaml
 repos:
   - repo: https://github.com/redte-ch/tspure
-    rev: main
+    rev: v0.1.0
     hooks:
       - id: tspure
 ```
