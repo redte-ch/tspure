@@ -13,17 +13,7 @@ TypeScript: no IO, no mutation, no hidden state, no randomness, and a concrete
 return type on every function. Then it type-checks them with `tsc` at its
 strictest.
 
-```
-$ tspure
-src/domain/pricing.pure.ts
-   4  'let' is not allowed. Use 'const' for all declarations.
-   8  'Date' is not allowed. .pure.ts files must be free of IO, ambient state and side effects.
-
-src/utils/format.pure.ts
-   2  'Math.random' is not allowed. .pure.ts functions must be deterministic.
-
-2 of 3 files failed   3 violations
-```
+![tspure checking a project, then a single file](assets/demo.gif)
 
 ## Why
 
