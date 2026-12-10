@@ -65,7 +65,14 @@ irm https://github.com/redte-ch/tspure/releases/latest/download/tspure-installer
 tspure                        # every **/*.pure.ts under the current directory
 tspure src/rules.pure.ts      # one file
 tspure -- --noUnusedLocals    # extra tsc flags, after a double dash
+tspure --allow fp-ts          # also accept imports from fp-ts and fp-ts/*
 ```
+
+`--allow <package>` can be repeated. It accepts value imports from that
+package and its subpaths, so `--allow fp-ts` covers `fp-ts/function` but not
+`fp-tsx`. Default imports stay rejected. Type-only imports
+(`import type { X } from "any-package"`) never need it: they are erased at
+compile time.
 
 - Skips `node_modules`, `target`, hidden paths and anything in `.gitignore`.
 - Lists only failing files, then one summary line.
@@ -142,7 +149,7 @@ Inside a function body: `const`, `return`, `if` and `switch`. That is enough.
 | `async`, `await`, `yield`, generators, `Promise` return types | Effects |
 | Loops, `throw`, `try`, discarded expressions | Mutation, partiality, side effects |
 | `as` and `<T>` assertions | Lies to the type checker: narrow instead |
-| `import` from anything but `.pure.ts`, default imports, `export default` | Breaks the island |
+| `import` from anything but `.pure.ts` or an `--allow`ed package, default imports, `export default` | Breaks the island |
 | Return types `void`, `any`, `never`, `unknown`, even when inferred | A pure function returns data |
 | Standard-library calls outside a reviewed allowlist, even when aliased | Unknown effects |
 
@@ -183,7 +190,9 @@ Ordinary `.ts` files import from `.pure.ts` freely. The reverse is rejected.
 tspure narrows what a file can do. It is not a proof of purity and not a
 security boundary.
 
-- It checks the files you give it, not the whole dependency graph.
+- It checks the files you give it, not the whole dependency graph. A package
+  you `--allow` is trusted, not checked: allow only libraries you know to be
+  pure, such as fp-ts or Effect's data modules.
 - It cannot prove termination, nor that callers pass pure callbacks or plain
   data.
 - TypeScript types describe shapes, not effects: a value retyped by unchecked

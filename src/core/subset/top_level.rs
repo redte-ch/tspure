@@ -1,14 +1,18 @@
 use oxc_ast::ast::{
     Declaration, ExportDefaultDeclarationKind, ImportDeclaration, ImportDeclarationSpecifier,
-    Program, Statement,
+    ImportOrExportKind, Program, Statement,
 };
 use oxc_span::GetSpan;
 
-use super::{CLASS, LineIndex, Violation, mutable_binding_message};
+use super::{AllowedPackages, CLASS, LineIndex, Violation, mutable_binding_message};
 
 const EXPRESSION_STATEMENT: &str = "Expression statements are not allowed. Only type declarations and const assignments are permitted.";
 
-pub(super) fn violations(program: &Program, lines: &LineIndex) -> Vec<Violation> {
+pub(super) fn violations(
+    program: &Program,
+    lines: &LineIndex,
+    allowed: &AllowedPackages,
+) -> Vec<Violation> {
     let directives = program.directives.iter().map(|directive| Violation {
         line: lines.line_of(directive.span.start),
         message: EXPRESSION_STATEMENT.to_string(),
@@ -16,7 +20,7 @@ pub(super) fn violations(program: &Program, lines: &LineIndex) -> Vec<Violation>
     });
     let statements = program.body.iter().flat_map(|statement| {
         let line = lines.line_of(statement.span().start);
-        statement_messages(statement)
+        statement_messages(statement, allowed)
             .into_iter()
             .map(move |message| Violation {
                 line,
@@ -34,12 +38,12 @@ const EXPORT_ASSIGNMENT: &str = "'export default' is not allowed. Use named expo
 const EXPORT_DEFAULT: &str = "'export default' is not allowed. Use named exports.";
 const INTERFACE: &str = "'interface' is not allowed. Use 'type' instead.";
 
-fn statement_messages(statement: &Statement) -> Vec<String> {
+fn statement_messages(statement: &Statement, allowed: &AllowedPackages) -> Vec<String> {
     match statement {
         Statement::ExportDeclaration(export) => declaration_messages(&export.declaration),
         Statement::ExportDefaultDeclaration(export) => default_export_messages(&export.declaration),
         Statement::TSExportAssignment(_) => vec![EXPORT_ASSIGNMENT.to_string()],
-        Statement::ImportDeclaration(import) => import_messages(import),
+        Statement::ImportDeclaration(import) => import_messages(import, allowed),
         Statement::ExpressionStatement(_) => vec![EXPRESSION_STATEMENT.to_string()],
         Statement::IfStatement(_)
         | Statement::ForStatement(_)
@@ -101,9 +105,12 @@ fn declaration_messages(declaration: &Declaration) -> Vec<String> {
         .collect()
 }
 
-fn import_messages(import: &ImportDeclaration) -> Vec<String> {
+fn import_messages(import: &ImportDeclaration, allowed: &AllowedPackages) -> Vec<String> {
     let path = import.source.value.display().to_string();
-    let pure = path.ends_with(".pure.ts") || path.ends_with(".pure");
+    let pure = import.import_kind == ImportOrExportKind::Type
+        || path.ends_with(".pure.ts")
+        || path.ends_with(".pure")
+        || allowed.allows(&path);
     let impure_source = (!pure).then(|| {
         format!("Can only import from .pure.ts files. '{path}' is not a .pure.ts module.")
     });

@@ -6,7 +6,7 @@ use ignore::WalkBuilder;
 use serde_json::{Map, Value};
 use tspure::core::command::{Command, HELP, TscFlag, parse_command};
 use tspure::core::report::{FileReport, Palette, choose_palette, progress, render};
-use tspure::core::subset::find_violations;
+use tspure::core::subset::{AllowedPackages, find_violations};
 use type_check::type_check;
 
 mod type_check;
@@ -18,9 +18,17 @@ fn main() -> ExitCode {
             println!("{HELP}");
             ExitCode::SUCCESS
         }
-        Command::Check { file, tsc_flags } => {
+        Command::Misused => {
+            println!("{HELP}");
+            ExitCode::FAILURE
+        }
+        Command::Check {
+            file,
+            allowed_packages,
+            tsc_flags,
+        } => {
             let files = file.map_or_else(pure_files, |file| vec![file]);
-            check(&files, &tsc_flags)
+            check(&files, &tsc_flags, &AllowedPackages::new(allowed_packages))
         }
     }
 }
@@ -85,10 +93,10 @@ fn display_path(path: &Path) -> String {
         .join("/")
 }
 
-fn check(files: &[String], tsc_flags: &[TscFlag]) -> ExitCode {
+fn check(files: &[String], tsc_flags: &[TscFlag], allowed: &AllowedPackages) -> ExitCode {
     let mut bar = Progress::start(files.len());
     let mut outcomes: Vec<Result<FileReport, String>> =
-        files.iter().map(|file| report(file)).collect();
+        files.iter().map(|file| report(file, allowed)).collect();
     let clean: Vec<usize> = outcomes
         .iter()
         .enumerate()
@@ -148,10 +156,10 @@ fn absolute(file: &str) -> PathBuf {
     std::path::absolute(file).unwrap_or_else(|_| PathBuf::from(file))
 }
 
-fn report(file: &str) -> Result<FileReport, String> {
+fn report(file: &str, allowed: &AllowedPackages) -> Result<FileReport, String> {
     let source = std::fs::read_to_string(file).map_err(|error| format!("{file}: {error}"))?;
     Ok(FileReport {
         path: file.to_string(),
-        violations: find_violations(&source),
+        violations: find_violations(&source, allowed),
     })
 }

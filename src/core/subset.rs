@@ -15,12 +15,28 @@ pub struct Violation {
     pub code: Option<String>,
 }
 
-pub fn find_violations(source: &str) -> Vec<Violation> {
+#[derive(Debug, Default)]
+pub struct AllowedPackages(Vec<String>);
+
+impl AllowedPackages {
+    pub fn new(packages: Vec<String>) -> Self {
+        Self(packages)
+    }
+
+    fn allows(&self, path: &str) -> bool {
+        self.0.iter().any(|package| {
+            path.strip_prefix(package.as_str())
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
+    }
+}
+
+pub fn find_violations(source: &str, allowed: &AllowedPackages) -> Vec<Violation> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
     let lines = LineIndex::new(source);
     let program = &parsed.program;
-    let found = top_level::violations(program, &lines)
+    let found = top_level::violations(program, &lines, allowed)
         .into_iter()
         .chain(scan::violations(program, source, &lines));
     in_line_order(distinct(found))

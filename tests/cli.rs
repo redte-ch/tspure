@@ -8,12 +8,17 @@ use tempfile::TempDir;
 const HELP: &str = "tspure: TypeScript subset for pure typed data
 
 Usage:
-  tspure [-- <tsc flags>]                  Check every **/*.pure.ts under the current directory
-  tspure <file.pure.ts> [-- <tsc flags>]   Check one .pure.ts file
+  tspure [options] [-- <tsc flags>]                  Check every **/*.pure.ts under the current directory
+  tspure [options] <file.pure.ts> [-- <tsc flags>]   Check one .pure.ts file
+
+Options:
+  --allow <package>   Accept imports from <package> and its subpaths (repeatable)
+  -h, --help          Print this help
 
 Examples:
   tspure
   tspure data.pure.ts
+  tspure --allow fp-ts --allow effect
   tspure -- --noUnusedLocals
 ";
 
@@ -241,4 +246,87 @@ fn explains_that_a_typescript_without_compiler_api_is_unsupported() {
         .stderr(contains(
             "tspure: typescript 7.0.2 has no compiler API. tspure needs TypeScript 5: npm install --save-dev typescript@5",
         ));
+}
+
+const FAKE_FP_TS: [(&str, &str); 3] = [
+    (
+        "node_modules/fp-ts/package.json",
+        "{\"name\": \"fp-ts\", \"version\": \"2.0.0\", \"exports\": {\".\": {\"types\": \"./index.d.ts\"}, \"./function\": {\"types\": \"./function.d.ts\"}}}\n",
+    ),
+    (
+        "node_modules/fp-ts/index.d.ts",
+        "export declare const identity: <A>(a: A) => A;\n",
+    ),
+    (
+        "node_modules/fp-ts/function.d.ts",
+        "export declare const pipe: <A>(a: A) => A;\n",
+    ),
+];
+
+#[test]
+fn accepts_imports_from_an_allowed_package_and_its_subpaths() {
+    let source = "import { identity } from \"fp-ts\"\nimport { pipe } from \"fp-ts/function\"\n\nexport const n: number = pipe(identity(1))\n";
+    let files: Vec<(&str, &str)> = FAKE_FP_TS
+        .into_iter()
+        .chain([("a.pure.ts", source)])
+        .collect();
+    let root = project(&files);
+    tspure()
+        .current_dir(root.path())
+        .args(["--allow", "fp-ts"])
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}
+
+#[test]
+fn rejects_a_package_that_only_shares_the_allowed_prefix() {
+    let root = project(&[("a.pure.ts", "import { x } from \"fp-tsx\"\n")]);
+    tspure()
+        .current_dir(root.path())
+        .args(["--allow", "fp-ts"])
+        .assert()
+        .code(1)
+        .stdout(contains(
+            "Can only import from .pure.ts files. 'fp-tsx' is not a .pure.ts module.",
+        ));
+}
+
+#[test]
+fn still_rejects_a_default_import_from_an_allowed_package() {
+    let root = project(&[("a.pure.ts", "import fp from \"fp-ts\"\n")]);
+    tspure()
+        .current_dir(root.path())
+        .args(["--allow", "fp-ts"])
+        .assert()
+        .code(1)
+        .stdout(contains("Default imports are not allowed."))
+        .stdout(contains("is not a .pure.ts module").not());
+}
+
+#[test]
+fn accepts_type_only_imports_from_any_package() {
+    let source = "import type { Pipe } from \"fp-ts/function\"\n\nexport type P = Pipe\n";
+    let fake = [
+        (
+            "node_modules/fp-ts/package.json",
+            "{\"name\": \"fp-ts\", \"version\": \"2.0.0\", \"exports\": {\"./function\": {\"types\": \"./function.d.ts\"}}}\n",
+        ),
+        (
+            "node_modules/fp-ts/function.d.ts",
+            "export type Pipe = number;\n",
+        ),
+        ("a.pure.ts", source),
+    ];
+    let root = project(&fake);
+    tspure()
+        .current_dir(root.path())
+        .assert()
+        .success()
+        .stdout("1 file checked   all pure\n");
+}
+
+#[test]
+fn prints_usage_and_fails_when_allow_has_no_package() {
+    tspure().arg("--allow").assert().code(1).stdout(HELP);
 }
